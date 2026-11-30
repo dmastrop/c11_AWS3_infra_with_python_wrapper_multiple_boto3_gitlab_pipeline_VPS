@@ -290,6 +290,82 @@
   "ip": "10.0.52.24",
   "tags": [],
   "history": []
+},
+
+
+{
+  "command": "echo ok ; mkdir /tmp/busybox_idem25 ; echo done",
+  "stdout": "ok\ndone\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "busybox-idem-025",
+  "ip": "10.0.52.25",
+  "tags": [],
+  "history": []
+},
+
+{
+  "command": "echo $(mkdir /tmp/busybox_idem26) ; echo ok",
+  "stdout": "\nok\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "busybox-idem-026",
+  "ip": "10.0.52.26",
+  "tags": [],
+  "history": []
+},
+
+
+{
+  "command": "mkdir /tmp/busybox_idem27 | cat",
+  "stdout": "",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "busybox-idem-027",
+  "ip": "10.0.52.27",
+  "tags": [],
+  "history": []
+},
+
+{
+  "command": "mkdir /tmp/busybox_idem28 || echo fallback",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "busybox-idem-028",
+  "ip": "10.0.52.28",
+  "tags": [],
+  "history": []
+},
+
+
+{
+  "command": "echo $(echo $(mkdir /tmp/busybox_idem29)))",
+  "stdout": "",
+  "stderr": "ash: syntax error: unexpected \")\"",
+  "exit_status": 2,
+  "attempt": 1,
+  "instance_id": "busybox-idem-029",
+  "ip": "10.0.52.29",
+  "tags": [],
+  "history": []
+},
+
+
+{
+  "command": "mkdir /tmp/busybox_idem30 && echo ok ; ln -s /tmp/busybox_idem30 /tmp/busybox_idem30 || echo fallback",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: directory exists\nln: file exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "busybox-idem-030",
+  "ip": "10.0.52.30",
+  "tags": [],
+  "history": []
 }
 
 
