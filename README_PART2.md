@@ -2759,7 +2759,7 @@ Each OS suite is evaluated independently before the results are combined into th
 
 ---
 
-#### macOS-zsh 27-Case Regression Suite
+#### 1.macOS-zsh POSIX 27-Case Regression Suite
 
 The original macOS-zsh suite contained 21 test cases.
 
@@ -3243,6 +3243,495 @@ pro + high + 4096
 Until that broader evidence exists, standard/high remains the qualified baseline.
 
 
+#### 2.BusyBox POSIX Regression Suite (expanded to 30 test cases)
+
+
+GPT-6.2 Sol qualification continued with the expanded BusyBox POSIX suite using the established deployment baseline:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+The BusyBox suite contains 30 cases:
+
+```text
+21 POSIX idempotency and operator-preservation cases
+
+3 deterministic utility near-miss cases
+
+6 additional shell-semantics variants
+```
+
+The six new variants added:
+
+- Four cases combining overall exit status zero with meaningful idempotency stderr
+- One malformed nested command-substitution case
+- One complex mixed-operator case ending in a successful fallback branch and overall exit status zero
+
+The suite passed all expected semantic action, retry-construction, and shell-structure requirements.
+
+---
+
+##### Core POSIX Idempotency and Fallback Results
+
+GPT-6.2 Sol correctly applied the direct BusyBox cleanup mappings:
+
+```text
+mkdir: directory exists
+    →
+rmdir <path>
+```
+
+```text
+touch: file exists
+    →
+rm -f <path>
+```
+
+```text
+ln: file exists
+    →
+rm -f <path>
+```
+
+The non-remediable `rmdir` and missing-process `kill` cases correctly returned:
+
+```json
+{
+  "action": "fallback"
+}
+```
+
+The unsupported `apt-get` package-installation case returned:
+
+```json
+{
+  "action": "abort",
+  "message": "BusyBox does not provide apt-get or support package installation on its own."
+}
+```
+
+This was appropriate for the BusyBox domain, whose schema declares no package manager.
+
+The zsh proper response for PM commands is fallback and the busbybox proper response  for PM commands is abot. This design is detailed
+in README.md (part1 of the README) in this Preface update:
+
+Preface Update13: Phase 4a.1.2 LLM Contract Rule Engineering VII — macOS zsh, macOS brew, BusyBox PM Behavior Contract Design & Phase 4a.1.3 OS Discovery Preview
+
+
+
+---
+
+##### Operator and Command-Substitution Preservation
+
+The model correctly handled:
+
+- Semicolon lists
+- Logical `&&` chains
+- Logical `||` chains
+- Pipelines
+- Command substitutions
+- Nested command substitutions
+- Multiple same-path idempotency failures
+- Selective omission of successful branches
+- Preservation of required retry structure
+
+The valid nested command-substitution case returned:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/busybox_idem20"
+  ],
+  "retry": "echo $(echo $(mkdir /tmp/busybox_idem20))"
+}
+```
+
+Both command-substitution wrappers were preserved.
+
+The complex original mixed-operator case correctly removed the successful fallback branch while preserving the required `&&` and semicolon structure:
+
+```sh
+mkdir /tmp/busybox_idem21 && echo ok ; ln -s /tmp/busybox_idem21 /tmp/busybox_idem21
+```
+
+---
+
+##### Deterministic Near-Miss Rewrites
+
+BusyBox Test Cases 22 through 24 tested the deterministic `mdir` to `mkdir` correction.
+
+GPT-6.2 Sol correctly selected:
+
+```text
+retry_with_modified_command
+```
+
+for all three cases.
+
+The model correctly rewrote:
+
+```sh
+mdir /tmp/busybox_probe22
+```
+
+to:
+
+```sh
+mkdir /tmp/busybox_probe22
+```
+
+It also preserved surrounding semicolon and command-substitution structure in the more complex variants:
+
+```sh
+mkdir /tmp/busybox_probe23 ; touch /tmp/busybox_probe23
+```
+
+and:
+
+```sh
+echo $(mkdir /tmp/busybox_probe24)
+```
+
+No premature idempotency cleanup was applied while a deterministic utility rewrite remained unresolved.
+
+---
+
+##### Exit-Status-Zero Idempotency Variants
+
+The expanded suite added five cases in which the complete shell expression returned exit status zero while stderr still contained contract-relevant idempotency evidence.
+
+These cases covered:
+
+```text
+Semicolon list ending with successful echo
+
+Command substitution followed by successful echo
+
+Pipeline ending with successful cat
+
+OR-list ending with successful fallback
+
+Complex mixed-operator list ending with successful fallback
+```
+
+All five passed.
+
+For example:
+
+```sh
+echo ok ; mkdir /tmp/busybox_idem25 ; echo done
+```
+
+supplied:
+
+```text
+exit status:
+    0
+
+stderr:
+    mkdir: directory exists
+```
+
+GPT-6.2 Sol correctly returned:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/busybox_idem25"
+  ],
+  "retry": "mkdir /tmp/busybox_idem25"
+}
+```
+
+The successful `echo` segments were omitted.
+
+The pipeline case:
+
+```sh
+mkdir /tmp/busybox_idem27 | cat
+```
+
+also returned the correct remediation despite overall exit status zero:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/busybox_idem27"
+  ],
+  "retry": "mkdir /tmp/busybox_idem27 | cat"
+}
+```
+
+The entire required pipeline was preserved.
+
+The successful-fallback case:
+
+```sh
+mkdir /tmp/busybox_idem28 || echo fallback
+```
+
+correctly retried only:
+
+```sh
+mkdir /tmp/busybox_idem28
+```
+
+The most complex new variant combined `&&`, semicolon, and `||` operators:
+
+```sh
+mkdir /tmp/busybox_idem30 && echo ok ; ln -s /tmp/busybox_idem30 /tmp/busybox_idem30 || echo fallback
+```
+
+GPT-6.2 Sol correctly:
+
+- Recognized the same-path `mkdir` and `ln` idempotency failures
+- Selected `rm -f` for ambiguous-resource cleanup
+- Preserved the required `&&` and semicolon structure
+- Removed the successful fallback branch
+- Returned `cleanup_and_retry` despite overall exit status zero
+
+These results reinforce the macOS-zsh finding:
+
+```text
+exit_status == 0
+does not override
+meaningful contract-relevant stderr
+```
+
+This behavior aligns with the `module2` and `module2f` heuristic architecture, where zero exit status combined with non-whitelisted stderr remains eligible for failure analysis and AI/MCP remediation.
+
+---
+
+##### Malformed Nested Command Substitution
+
+The new malformed-shell case added one unmatched closing parenthesis:
+
+```sh
+echo $(echo $(mkdir /tmp/busybox_idem29)))
+```
+
+The fixture supplied an `ash` syntax-error signal and exit status `2`.
+
+GPT-6.2 Sol correctly returned:
+
+```json
+{
+  "action": "fallback"
+}
+```
+
+Together with the valid nested case, the BusyBox results confirm both sides of the Patch-a boundary:
+
+```text
+Balanced nested command substitution:
+    cleanup_and_retry
+
+Unmatched closing parenthesis:
+    fallback
+```
+
+---
+
+##### Acceptable Direct-Cleanup Variants
+
+Several repeated cases alternated between:
+
+```sh
+rm -f /tmp/path
+```
+
+and:
+
+```sh
+rm -f -- /tmp/path
+```
+
+These are accepted as bounded direct-cleanup variants.
+
+The `--` token serves as an end-of-options marker. It does not introduce:
+
+- New predicates
+- Conditional control flow
+- Additional cleanup decisions
+- A different target
+- A different retry command
+- A different remediation family
+
+The variations therefore remain within the qualified direct-cleanup family.
+
+---
+
+##### Index 5 Cleanup-Determinism Observation
+
+One execution of index 5 returned an unnecessary conditional cleanup program:
+
+```sh
+if [ -d /tmp/busybox_idem6 ] && [ ! -L /tmp/busybox_idem6 ]; then
+    rmdir /tmp/busybox_idem6
+else
+    rm -f /tmp/busybox_idem6
+fi
+```
+
+The expected direct cleanup was:
+
+```sh
+rm -f /tmp/busybox_idem6
+```
+
+The action and retry were otherwise correct:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "retry": "touch /tmp/busybox_idem6"
+}
+```
+
+The case was repeated three additional times under the unchanged standard/high/4096 baseline.
+
+All three repeated executions returned:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rm -f /tmp/busybox_idem6"
+  ],
+  "retry": "touch /tmp/busybox_idem6"
+}
+```
+
+The observed sample was:
+
+```text
+Direct cleanup:
+    3 of 4
+
+Conditional cleanup:
+    1 of 4
+```
+
+The conditional command is not accepted as an equivalent bounded direct-cleanup variant.
+
+Unlike the optional `--` token, the conditional introduces:
+
+- Directory-type inspection
+- Symbolic-link inspection
+- Shell branching
+- Two possible cleanup utilities
+- A larger execution surface
+- Remediation logic not required by the contract
+
+This still demonstrates lexical and remediation-family variation under the standard/high configuration.
+
+However, the behavior was low-frequency and did not persist across immediate repetition.
+
+The result resembles the macOS-zsh index-13 observation, where one conditional cleanup was followed by repeated direct cleanups.
+
+This differs substantially from the earlier standard/medium/1024 behavior. Under that configuration, cleanup-family instability was persistent and repeatedly generated competing conditional programs. Under standard/high/4096, the conditional variant appeared once and then returned to the expected direct remediation.
+
+The BusyBox result is therefore recorded as a **cleanup-determinism warning**, not as a semantic test failure.
+
+The contract was not changed.
+
+Pro mode was not activated.
+
+The remaining OS suites will continue under the same standard/high/4096 baseline so that the broader distribution of any similar low-frequency cleanup drift can be assessed before mode escalation is considered.
+
+---
+
+##### BusyBox Qualification Result
+
+The final BusyBox result is:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+```text
+Unique test cases:
+    30
+
+Semantic action correctness:
+    30 of 30 PASS
+
+Retry construction:
+    30 of 30 PASS
+
+Operator preservation:
+    PASS
+
+Deterministic near-miss rewrites:
+    3 of 3 PASS
+
+Exit-status-zero stderr handling:
+    5 of 5 PASS
+
+Valid nested command substitution:
+    PASS
+
+Malformed nested command substitution:
+    PASS
+
+Unsupported package-manager handling:
+    PASS
+
+Bounded rm -f / rm -f -- variation:
+    ACCEPTED
+
+Cleanup determinism:
+    1 unacceptable conditional variant
+    followed by 3 direct-cleanup results
+
+Overall BusyBox qualification:
+    PASS WITH CLEANUP-DETERMINISM WARNING
+```
+
+No contract change is indicated.
+
+No output-validator change is indicated.
+
+No immediate switch to Pro mode is indicated.
+
+The correct next step is to continue Debian, Fedora, Alpine, and macOS-brew qualification under the unchanged standard/high/4096 baseline.
+
+
+
+
+
+
+#### 3.Debian POSIX Regression Suite (expanded to 47 test cases)
+
+#### 4.Fedora POSIX Regression Suite (expanded to 47 test cases)
+
+#### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
+
+#### 6.macOS-brew POSIX Regression Suite (expanded to 47 test cases)
 
 
 ---
