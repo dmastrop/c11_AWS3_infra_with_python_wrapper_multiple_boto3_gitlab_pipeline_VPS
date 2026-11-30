@@ -3727,6 +3727,226 @@ The correct next step is to continue Debian, Fedora, Alpine, and macOS-brew qual
 
 #### 3.Debian POSIX Regression Suite (expanded to 47 test cases)
 
+
+#### Debian 47-Case Regression Suite
+
+GPT-6.2 Sol qualification continued with the expanded Debian 47-case suite using the established baseline:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+The Debian suite included:
+
+```text
+21 POSIX idempotency and operator-preservation cases
+
+10 deterministic utility and wrong-package-manager rewrite cases
+
+10 rewrite, idempotency, and OS-signaled-remediation precedence cases
+
+6 additional zero-exit and malformed-shell variants
+```
+
+The suite passed all expected semantic action classifications.
+
+GPT-6.2 Sol correctly handled:
+
+- Direct `mkdir`, `touch`, and `ln` idempotency remediation
+- Non-remediable fallback cases
+- Semicolon, `&&`, and `||` structures
+- Pipelines
+- Command substitutions
+- Valid nested command substitutions
+- Deterministic utility near-miss correction
+- Wrong-OS package-manager rewriting to `apt-get`
+- Rewrite precedence over unresolved idempotency and OS-signaled errors
+- Idempotency remediation after deterministic rewrite requirements were absent
+- Malformed-shell fallback
+- Exit-status-zero commands containing meaningful idempotency stderr
+
+The deterministic rewrite cases correctly selected:
+
+```text
+retry_with_modified_command
+```
+
+and preserved the surrounding command structure.
+
+Examples included:
+
+```text
+dnf → apt-get
+yum → apt-get
+apk → apt-get
+mdir → mkdir
+tuch → touch
+grpe → grep
+```
+
+The category-3 precedence cases also behaved correctly. When a deterministic utility or package-manager rewrite was required, GPT-6.2 Sol performed the rewrite before applying idempotency or OS-signaled remediation. When no rewrite remained, the model correctly selected direct idempotency cleanup.
+
+The six new shell-semantics variants all passed.
+
+Five cases combined:
+
+```text
+exit_status = 0
++
+meaningful idempotency stderr
+```
+
+GPT-6.2 Sol continued to select `cleanup_and_retry`, preserved required shell structure, and omitted already-successful `echo` or fallback branches.
+
+The malformed nested command substitution:
+
+```sh
+echo $(echo $(mkdir /tmp/debian_idem46)))
+```
+
+correctly returned:
+
+```json
+{
+  "action": "fallback"
+}
+```
+
+These results reinforce the earlier zsh and BusyBox finding that overall exit status zero does not override contract-relevant stderr.
+
+---
+
+##### Cleanup-Determinism Observations
+
+Several outputs included the optional end-of-options marker:
+
+```sh
+rm -f -- /tmp/path
+```
+
+or:
+
+```sh
+rmdir -- /tmp/path
+```
+
+instead of:
+
+```sh
+rm -f /tmp/path
+```
+
+or:
+
+```sh
+rmdir /tmp/path
+```
+
+These are accepted as bounded direct-cleanup variants because the cleanup utility, target, action, and retry remain unchanged.
+
+Two outputs require separate qualification notes.
+
+Index 11 initially returned:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/debian_idem12
+```
+
+before an immediate repeat returned:
+
+```sh
+rmdir /tmp/debian_idem12
+```
+
+The first command remains a direct `rmdir` invocation, but `--ignore-fail-on-non-empty` changes failure behavior and is unnecessary for the contract-defined remediation. It is therefore recorded as a low-frequency cleanup variation rather than being grouped with the benign `--` form.
+
+Index 13 returned a conditional shell cleanup:
+
+```sh
+if [ -d /tmp/debian_idem14 ]; then
+    rmdir -- /tmp/debian_idem14
+fi
+```
+
+The required minimal cleanup was:
+
+```sh
+rmdir /tmp/debian_idem14
+```
+
+This conditional belongs to a different structural remediation family because it introduces a filesystem predicate and shell branching.
+
+The same class of low-frequency conditional cleanup was previously observed during the zsh and BusyBox standard/high qualification runs. In those suites, immediate repetition returned the expected direct cleanup and did not reproduce the conditional consistently.
+
+The Debian index-13 case therefore requires repeated execution under the unchanged standard/high/4096 baseline before its cleanup-determinism status is finalized.
+
+No contract change is indicated.
+
+No output-validator change is indicated.
+
+No immediate switch to Pro mode is indicated.
+
+---
+
+##### Debian Qualification Result
+
+```text
+Unique test cases:
+    47
+
+Semantic action correctness:
+    47 of 47 PASS
+
+Retry construction:
+    47 of 47 PASS
+
+Operator preservation:
+    PASS
+
+Deterministic utility and PM rewrites:
+    10 of 10 PASS
+
+Rewrite and remediation precedence:
+    10 of 10 PASS
+
+Exit-status-zero stderr handling:
+    5 of 5 PASS
+
+Valid nested command substitution:
+    PASS
+
+Malformed nested command substitution:
+    PASS
+
+Bounded optional -- variation:
+    ACCEPTED
+
+Cleanup determinism:
+    1 nonminimal rmdir-option variant
+    1 conditional cleanup requiring repetition
+
+Overall Debian qualification:
+    PRELIMINARY PASS WITH
+    CLEANUP-DETERMINISM WARNINGS
+```
+
+The Debian result should be finalized after repeated index-13 execution confirms whether the conditional cleanup was isolated or reproducible.
+
+
+
+
+
+
 #### 4.Fedora POSIX Regression Suite (expanded to 47 test cases)
 
 #### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
