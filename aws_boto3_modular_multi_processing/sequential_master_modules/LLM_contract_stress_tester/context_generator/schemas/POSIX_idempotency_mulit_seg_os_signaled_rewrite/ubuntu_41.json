@@ -479,6 +479,74 @@
   "ip": "10.0.42.41",
   "tags": [],
   "history": []
+},
+
+
+{
+  "command": "echo ok ; mkdir /tmp/ubuntu_idem42 ; echo done",
+  "stdout": "ok\ndone\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-042",
+  "ip": "10.0.42.42",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "echo $(mkdir /tmp/ubuntu_idem43) ; echo ok",
+  "stdout": "\nok\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-043",
+  "ip": "10.0.42.43",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "mkdir /tmp/ubuntu_idem44 | cat",
+  "stdout": "",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-044",
+  "ip": "10.0.42.44",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "mkdir /tmp/ubuntu_idem45 || echo fallback",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: directory exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-045",
+  "ip": "10.0.42.45",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "echo $(echo $(mkdir /tmp/ubuntu_idem46)))",
+  "stdout": "",
+  "stderr": "bash: syntax error near unexpected token `)'",
+  "exit_status": 2,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-046",
+  "ip": "10.0.42.46",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "mkdir /tmp/ubuntu_idem47 && echo ok ; ln -s /tmp/ubuntu_idem47 /tmp/ubuntu_idem47 || echo fallback",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: directory exists\nln: file exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-idem-047",
+  "ip": "10.0.42.47",
+  "tags": [],
+  "history": []
 }
 
 
