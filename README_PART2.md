@@ -131,6 +131,12 @@ NOTE: The Preface Updates sections are top down. The bottom updates are listed f
 
 - [Preface Update14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator](#prefaceupdate14)
 
+- [Summary of the Preface Updates 15,16,17 Trilogy on gpt-6.2-sol Qualification Failures](#prefacetrilogy)
+
+
+Preface update 15
+Preface update 16
+Preface update 17
 
 
 ---
@@ -149,6 +155,75 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 - [Update part 62 Phase 4a.1.2: Python LLM Contract Stress‑Testing Framework with the Stress Tester Schema Mutator](#top-update62)
 
 
+
+
+---
+---
+
+
+## Preface update 17 placeholder
+
+
+---
+---
+
+
+
+
+## Preface update 16 placeholder
+
+---
+---
+
+
+
+
+## Preface update 15 placeholder
+
+
+---
+---
+
+
+
+
+<a name="prefacetrilogy"></a>
+
+## Summary of the Preface Updates 15,16,17 Trilogy on gpt-6.2-sol Qualification Failures
+
+The next set of Preface updates are insights on gpt-6.2-sol testing from several different perspectives. The objective is that
+the reader will understand the nature of the testing falures, why gpt-6.2-sol vs. gpt-5.6-sol are so different in the context
+of this project, and what constitutes a properly designed highly distributed and scalable node remedation system (and why 
+gpt-6.2-sol fails in this respect).   The three chapters form a cohesive trilogy. 
+
+The empirical testing for this is detailed in the update61 chapter of this README_PART2.md
+
+
+Preface Update 15:
+    What failed and how the failure was proven
+
+Preface Update 16:
+    Why stronger general reasoning does not imply
+    stronger deterministic contract adherence
+
+Preface Update 17:
+    Why this system requires bounded remediation
+    rather than open-ended agentic remediation
+
+Also an important distinction is noted throughout:
+
+GPT-6.2 in this project: displayed a trend toward unbounded agentic remediation behavior which is moving toward Hugging Face type 
+agent frameworks, but they are not the same.
+   
+
+Hugging Face agent frameworks: explicitly support iterative planning, executable code generation,
+    tool execution, observations, and subsequent replanning
+ 
+So GPT-6.2 was not functioning as a Hugging Face agent, nor was Hugging Face responsible for its behavior. Instead, GPT-6.2 displayed a milder version of the same architectural tendency: replacing bounded selection with broader plan synthesis.
+
+Hugging Face’s agent documentation describes both one-shot code agents and iterative ReAct agents. It also labels the agent API experimental and warns that results may vary as APIs or underlying models change.
+
+This is not what the gpt-6.2-sol failure represents but it moving toward along this spectrum toward this behavior.
 
 
 ---
