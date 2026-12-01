@@ -1293,7 +1293,7 @@ The rule refinements here can be extrapolated to the PAN-OS domain primitives ru
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1432,7 +1432,7 @@ Update 61 records the first such qualification for GPT-6.2 Sol and establishes t
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1479,7 +1479,7 @@ GPT-6.2 Sol was evaluated against the established contract and regression suites
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1532,7 +1532,7 @@ However, structural compatibility did not imply semantic contract compatibility.
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1634,7 +1634,7 @@ That modification changed the semantics of the original operation and was contra
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1704,7 +1704,7 @@ It alternated between direct cleanup commands and newly synthesized conditional 
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1756,7 +1756,7 @@ The candidate model and its configuration remained the unqualified variables.
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1808,7 +1808,7 @@ Although the final recovery plans are small, high reasoning effort may require a
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -1868,7 +1868,7 @@ This demonstrated that reasoning configuration was materially significant for th
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2254,7 +2254,7 @@ This was a schema-fixture defect rather than a model or contract defect.
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2311,7 +2311,7 @@ However, that form belongs in a malformed-command suite rather than the POSIX id
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2434,7 +2434,7 @@ All seven results:
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2471,7 +2471,7 @@ Ubuntu 41:
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2545,7 +2545,7 @@ Full cross-domain qualification remains pending execution of the complete 41-cas
 
 
 
-[Back to top](#top-update61)
+[Back to top of update6 of update61](#top-update61)
 
 
 
@@ -2634,7 +2634,7 @@ Formal qualification prevents those changes from silently entering the execution
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2690,7 +2690,7 @@ Remaining work:
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
 
 
 
@@ -2706,6 +2706,20 @@ Remaining work:
 <a name="update61-posix-cross-os-regression"></a>
 
 ### POSIX Regression Testing on zsh, BusyBox, Debian, Fedora, Alpine, and macOS-brew
+
+
+
+#### Table of Contents for POSIX Regression Testing (gpt-6.2-sol)
+
+1. [macOS-zsh POSIX 27-Case Regression Suite](#update61-posix-macos-zsh)
+2. [BusyBox POSIX Regression Suite (expanded to 30 test cases)](#update61-posix-busybox)
+3. [Debian POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-debian)
+4. [Fedora POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-fedora)
+5. [Alpine POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-alpine)
+6. [macOS-brew POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-macos-brew)
+
+
+
 
 Following completion of the Ubuntu 41-case qualification suite, GPT-6.2 Sol testing was extended to the remaining POSIX contract domains.
 
@@ -2756,6 +2770,8 @@ The cross-OS qualification evaluates:
 - Remediation-family stability across repeated identical requests
 
 Each OS suite is evaluated independently before the results are combined into the final GPT-6.2 Sol cross-domain qualification decision.
+
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
 ---
 
@@ -3242,6 +3258,11 @@ pro + high + 4096
 
 Until that broader evidence exists, standard/high remains the qualified baseline.
 
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
+
+---
+
+
 
 #### 2.BusyBox POSIX Regression Suite (expanded to 30 test cases)
 
@@ -3722,8 +3743,9 @@ The correct next step is to continue Debian, Fedora, Alpine, and macOS-brew qual
 
 
 
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
-
+---
 
 #### 3.Debian POSIX Regression Suite (expanded to 47 test cases)
 
@@ -3942,24 +3964,39 @@ Overall Debian qualification:
 
 The Debian result should be finalized after repeated index-13 execution confirms whether the conditional cleanup was isolated or reproducible.
 
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
-
+---
 
 
 
 #### 4.Fedora POSIX Regression Suite (expanded to 47 test cases)
 
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
+
+---
+
+
+
 #### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
+
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
+
+---
+
+
 
 #### 6.macOS-brew POSIX Regression Suite (expanded to 47 test cases)
 
+[Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
 ---
 
 
 
 
-[Back to top](#top-update61)
+[Back to top of update61](#top-update61)
+
 
 
 
