@@ -6859,7 +6859,8 @@ def recover(request: RecoveryRequest):
             # Standard/medium produced remediation-family instability
             # during repeated Ubuntu index-0 qualification testing.
             "reasoning": {
-                "mode": "standard",
+                #"mode": "standard", 
+                "mode": "pro",  # interim test for index18 failures on fedora 
                 "effort": "high",
             },
 
