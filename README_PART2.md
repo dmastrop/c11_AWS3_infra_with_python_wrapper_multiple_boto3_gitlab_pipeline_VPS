@@ -2775,6 +2775,9 @@ Each OS suite is evaluated independently before the results are combined into th
 
 ---
 
+
+<a name="update61-posix-macos-zsh"></a>
+
 #### 1.macOS-zsh POSIX 27-Case Regression Suite
 
 The original macOS-zsh suite contained 21 test cases.
@@ -3262,7 +3265,7 @@ Until that broader evidence exists, standard/high remains the qualified baseline
 
 ---
 
-
+<a name="update61-posix-busybox"></a>
 
 #### 2.BusyBox POSIX Regression Suite (expanded to 30 test cases)
 
@@ -3747,10 +3750,13 @@ The correct next step is to continue Debian, Fedora, Alpine, and macOS-brew qual
 
 ---
 
+
+
+<a name="update61-posix-debian"></a>
+
 #### 3.Debian POSIX Regression Suite (expanded to 47 test cases)
 
 
-#### Debian 47-Case Regression Suite
 
 GPT-6.2 Sol qualification continued with the expanded Debian 47-case suite using the established baseline:
 
@@ -3968,7 +3974,7 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 ---
 
-
+<a name="update61-posix-fedora"></a>
 
 #### 4.Fedora POSIX Regression Suite (expanded to 47 test cases)
 
@@ -3976,7 +3982,7 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 ---
 
-
+<a name="update61-posix-alpine"></a>
 
 #### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
 
@@ -3984,7 +3990,7 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 ---
 
-
+<a name="update61-posix-macos-brew"></a>
 
 #### 6.macOS-brew POSIX Regression Suite (expanded to 47 test cases)
 
