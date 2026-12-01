@@ -2714,10 +2714,9 @@ Remaining work:
 1. [macOS-zsh POSIX 27-Case Regression Suite](#update61-posix-macos-zsh)
 2. [BusyBox POSIX Regression Suite (expanded to 30 test cases)](#update61-posix-busybox)
 3. [Debian POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-debian)
-4. [Fedora POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-fedora)
+4. [Fedora POSIX Regression Suite and GPT-6.2 Qualification Failure](#update61-posix-fedora)
 5. [Alpine POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-alpine)
 6. [macOS-brew POSIX Regression Suite (expanded to 47 test cases)](#update61-posix-macos-brew)
-
 
 
 
@@ -3976,11 +3975,22 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 <a name="update61-posix-fedora"></a>
 
-#### 4.Fedora POSIX Regression Suite (expanded to 47 test cases)
+#### 4. Fedora POSIX Regression Suite and GPT-6.2 Qualification Failure
+
+
+
+
+
+
+
 
 [Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
 ---
+
+
+
+
 
 <a name="update61-posix-alpine"></a>
 
@@ -3989,6 +3999,10 @@ The Debian result should be finalized after repeated index-13 execution confirms
 [Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
 ---
+
+
+
+
 
 <a name="update61-posix-macos-brew"></a>
 
