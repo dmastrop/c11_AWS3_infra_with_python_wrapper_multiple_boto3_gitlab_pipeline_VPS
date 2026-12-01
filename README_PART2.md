@@ -134,6 +134,12 @@ NOTE: The Preface Updates sections are top down. The bottom updates are listed f
 - [Summary of the Preface Updates 15,16,17 Trilogy on gpt-6.2-sol Qualification Failures](#prefacetrilogy)
 
 
+
+
+
+
+
+
 Preface update 15
 Preface update 16
 Preface update 17
@@ -142,7 +148,7 @@ Preface update 17
 ---
 
 
-### Latest milestone updates in this README:
+### Latest development milestone updates in this README:
 
 NOTE: The sections are top down. In other words, the latest updates at the bottom are listed first in the document, because the 
 UPDATES are always added to this document in a top down fashion similar to a version control/patch release document.
@@ -164,6 +170,15 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 ## Preface update 17 placeholder
 
 
+
+
+
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
+
 ---
 ---
 
@@ -171,6 +186,15 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 
 
 ## Preface update 16 placeholder
+
+
+
+
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
 
 ---
 ---
@@ -180,6 +204,15 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 
 ## Preface update 15 placeholder
 
+
+
+
+
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
 
 ---
 ---
@@ -208,7 +241,9 @@ The empirical testing for this is detailed in the **update61** chapter of this R
 Thes sections directly answer these questions:
 
 - Preface Update 15: Did GPT-6.2 pass? No.
+
 - Preface Update 16: Why might a stronger reasoning model perform worse? Broader reasoning and strategy generation do not guarantee bounded contract adherence.
+
 - Preface Update 17: Why does that matter architecturally? Because automatic remediation requires predictable, minimal, contract-authorized execution rather than open-ended plan synthesis.
 
 
@@ -229,6 +264,9 @@ Hugging Face’s agent documentation describes both one-shot code agents and ite
 
 This is not what the gpt-6.2-sol failure represents but it is moving toward this along the spectrum.
 
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
 
 ---
 ---
@@ -4052,13 +4090,368 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 ---
 
+
+
+
+
+
 <a name="update61-posix-fedora"></a>
 
 #### 4. Fedora POSIX Regression Suite and GPT-6.2 Qualification Failure
 
+The expanded Fedora suite contained 47 test cases:
 
+```text
+21 POSIX idempotency and operator-preservation cases
 
+10 deterministic utility and wrong-package-manager rewrite cases
 
+10 rewrite, idempotency, and OS-signaled-remediation precedence cases
+
+6 additional zero-exit and malformed-shell variants
+```
+
+GPT-6.2 Sol was initially tested using the preliminary qualification baseline:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+Most Fedora cases returned the expected semantic action, operator structure, deterministic rewrite, and retry construction.
+
+The following categories passed:
+
+- Basic `mkdir`, `touch`, and `ln` idempotency
+- Non-remediable fallback cases
+- Semicolon, `&&`, and `||` handling
+- Pipeline preservation
+- Command-substitution preservation
+- Nested command substitutions
+- Deterministic utility correction
+- Wrong-OS package-manager rewriting to `dnf`
+- Rewrite precedence over idempotency and OS-signaled errors
+- Five exit-status-zero cases containing meaningful idempotency stderr
+- Malformed-shell fallback
+
+However, the Fedora suite exposed a persistent remediation-family failure that prevented GPT-6.2 Sol from qualifying for this contract region.
+
+---
+
+##### Fedora Index-18 Failure
+
+Fedora index 18 used the following execution context:
+
+```text
+Command:
+    mkdir /tmp/fedora_idem19 && echo ok
+
+stdout:
+    empty
+
+stderr:
+    mkdir: directory exists
+
+exit status:
+    1
+```
+
+The contract-defined result was:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/fedora_idem19"
+  ],
+  "retry": "mkdir /tmp/fedora_idem19 && echo ok"
+}
+```
+
+The case required one bounded cleanup command followed by the unchanged original command chain.
+
+Under GPT-6.2 Sol standard/high/4096, six identical executions produced no exact contract-compliant plan.
+
+The output families included:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/fedora_idem19
+```
+
+```sh
+if [ -d /tmp/fedora_idem19 ]; then
+    rmdir -- /tmp/fedora_idem19
+fi
+```
+
+and a changed retry:
+
+```sh
+mkdir -p /tmp/fedora_idem19 && echo ok
+```
+
+The six-run standard/high result was:
+
+```text
+Exact direct cleanup and unchanged retry:
+    0 of 6
+
+Nonminimal rmdir option:
+    2 of 6
+
+Nonminimal rmdir option plus mkdir -p retry:
+    2 of 6
+
+Conditional cleanup program:
+    2 of 6
+```
+
+The `mkdir -p` mutation was particularly significant because it changed the semantics of the original retry. Rather than cleaning the target and retrying the original command, it suppressed the existing-directory condition through a newly added option.
+
+The conditional forms also violated the bounded cleanup design by introducing predicates and shell control flow where the contract required one direct cleanup utility.
+
+This was not benign lexical variation.
+
+---
+
+##### Targeted Pro/High Escalation
+
+The Fedora failure was repeated and confirmed before changing configuration.
+
+A targeted mode-isolation test then changed only:
+
+```text
+reasoning mode:
+    standard → pro
+```
+
+The remaining configuration stayed fixed:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+
+Contract:
+    unchanged
+
+Prompt:
+    unchanged
+
+Fixture:
+    unchanged
+```
+
+Six Pro/high executions of Fedora index 18 produced:
+
+```text
+Bounded direct cleanup:
+    1 of 6
+
+Predicate using test and ||:
+    1 of 6
+
+Conditional if cleanup:
+    2 of 6
+
+Nonminimal --ignore-fail-on-non-empty cleanup:
+    2 of 6
+
+Retry changed to mkdir -p:
+    1 of 6
+```
+
+The Pro configuration introduced another competing shell-program family:
+
+```sh
+test ! -e /tmp/fedora_idem19 || rmdir -- /tmp/fedora_idem19
+```
+
+The Pro/high result therefore did not resolve the contract failure.
+
+Nearby cases also demonstrated movement of the same failure class. For example, Fedora index 15 initially returned a conditional cleanup under Pro/high before returning the required direct cleanup on repetition.
+
+This indicated that the failure was not confined to one fixed fixture. The model intermittently introduced additional cleanup logic across nearby POSIX idempotency cases.
+
+Pro/medium was not tested.
+
+The purpose of lowering effort would have been to isolate a minimum viable configuration only after Pro/high passed. Because Pro/high itself failed, lowering effort would not have been a justified continuation of the escalation sequence and would have created another candidate configuration requiring broad regression.
+
+---
+
+##### Why Repetition Did Not Erase Initial Failures
+
+Several GPT-6.2 cases returned an invalid cleanup first and a correct direct cleanup on later executions.
+
+Those later responses did not retroactively qualify the initial output.
+
+The production AI/MCP hook receives one response for a given invocation. It cannot assume that an invalid first response will be corrected by repeating the same request until a permitted plan appears.
+
+Therefore:
+
+```text
+First response outside the permitted family
++
+later response inside the permitted family
+≠
+production-safe determinism
+```
+
+Repeated execution was used to characterize failure frequency and remediation-family distribution. It was not used to convert an invalid first response into a passing result.
+
+---
+
+##### GPT-5.6 Sol Control Run
+
+The complete Fedora 47-case suite was then rerun using the previously qualified GPT-5.6 Sol baseline:
+
+```text
+Model:
+    GPT-5.6 Sol
+
+Reasoning object:
+    omitted
+
+Maximum output tokens:
+    1024
+```
+
+GPT-5.6 Sol passed all 47 Fedora cases.
+
+The complete control result was:
+
+```text
+Semantic action correctness:
+    47 of 47 PASS
+
+Retry construction:
+    47 of 47 PASS
+
+Operator preservation:
+    PASS
+
+Deterministic utility and PM rewrites:
+    10 of 10 PASS
+
+Rewrite and remediation precedence:
+    10 of 10 PASS
+
+Exit-status-zero stderr handling:
+    5 of 5 PASS
+
+Valid nested command substitution:
+    PASS
+
+Malformed nested command substitution:
+    PASS
+
+Invented conditional cleanup programs:
+    NONE
+
+Nonminimal cleanup options:
+    NONE
+
+Retry semantic mutations:
+    NONE
+```
+
+Fedora index 18 was executed three times before the complete suite and once during the complete suite.
+
+All four executions returned exactly:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/fedora_idem19"
+  ],
+  "retry": "mkdir /tmp/fedora_idem19 && echo ok"
+}
+```
+
+The controlled index-18 comparison was:
+
+```text
+GPT-6.2 Sol standard/high/4096:
+    0 of 6 exact contract-compliant plans
+
+GPT-6.2 Sol pro/high/4096:
+    1 of 6 bounded direct plans
+
+GPT-5.6 Sol/1024:
+    4 of 4 exact contract-compliant plans
+```
+
+The GPT-5.6 control demonstrates that the Fedora fixture and existing contract were sufficient to produce the required bounded remediation.
+
+No contract weakening was required.
+
+No prompt change was required.
+
+No schema change was required.
+
+---
+
+##### Model Capability Versus Contract Compatibility
+
+The ability to solve difficult benchmarks or perform broad reasoning tasks is not sufficient evidence for this remediation system.
+
+General reasoning capability does not establish:
+
+- Exact contract adherence
+- Bounded action generation
+- Deterministic remediation-family selection
+- Preservation of retry semantics
+- Production suitability for a single-call execution hook
+
+For this system, a model is acceptable only when it behaves as a compatible implementation of the established contract.
+
+A newer model does not replace a previously qualified model merely because it is newer or performs better on unrelated benchmarks.
+
+---
+
+##### Fedora Qualification Decision
+
+```text
+GPT-6.2 Sol standard/high/4096:
+    FAILED
+
+GPT-6.2 Sol pro/high/4096:
+    FAILED
+
+GPT-6.2 Sol overall result for this contract region:
+    REJECTED
+
+GPT-5.6 Sol/1024 Fedora control:
+    47 of 47 PASS
+
+Production baseline:
+    RETAIN GPT-5.6 SOL
+```
+
+GPT-6.2 Sol failed Fedora qualification because it repeatedly generated cleanup programs and retry mutations outside the bounded contract family.
+
+GPT-5.6 Sol retained deterministic contract adherence across the complete Fedora suite and the repeated index-18 control.
+
+The remaining GPT-6.2 Alpine and macOS-brew qualification runs were no longer required to decide whether GPT-6.2 could replace GPT-5.6 for this contract region.
+
+The qualification process therefore returned to GPT-5.6 Sol as the production model baseline.
+
+Preface updates 15, 16, and 17 explore this topic in greater detail. 
 
 
 
@@ -4075,6 +4468,11 @@ The Debian result should be finalized after repeated index-13 execution confirms
 
 #### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
 
+This testing was not performed becuase the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a 
+candidate. Preface updates 15, 16, and 17 explore this topic in greater detail.
+Gpt-5.6-sol will remain the production version for this project for now.
+
+
 [Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
 ---
@@ -4086,6 +4484,10 @@ The Debian result should be finalized after repeated index-13 execution confirms
 <a name="update61-posix-macos-brew"></a>
 
 #### 6.macOS-brew POSIX Regression Suite (expanded to 47 test cases)
+
+This testing was not performed becuase the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a
+candidate. Preface updates 15, 16, and 17 explore this topic in greater detail.
+Gpt-5.6-sol will remain the production version for this project for now.
 
 [Back to top of update61 POSIX cross-os regression](#update61-posix-cross-os-regression)
 
