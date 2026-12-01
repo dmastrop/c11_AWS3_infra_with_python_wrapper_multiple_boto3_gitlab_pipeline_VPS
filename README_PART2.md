@@ -199,16 +199,20 @@ gpt-6.2-sol fails in this respect).   The three chapters form a cohesive trilogy
 The empirical testing for this is detailed in the update61 chapter of this README_PART2.md
 
 
-Preface Update 15:
-    What failed and how the failure was proven
+- Preface Update 15: What failed and how the failure was proven
 
-Preface Update 16:
-    Why stronger general reasoning does not imply
-    stronger deterministic contract adherence
+- Preface Update 16: Why stronger general reasoning does not imply stronger deterministic contract adherence
 
-Preface Update 17:
-    Why this system requires bounded remediation
-    rather than open-ended agentic remediation
+- Preface Update 17:Why this system requires bounded remediation rather than open-ended agentic remediation
+
+Thes sections directly answer these questions:
+
+- Preface Update 15: Did GPT-6.2 pass? No.
+- Preface Update 16: Why might a stronger reasoning model perform worse? Broader reasoning and strategy generation do not guarantee bounded contract adherence.
+- Preface Update 17: Why does that matter architecturally? Because automatic remediation requires predictable, minimal, contract-authorized execution rather than open-ended plan synthesis.
+
+
+
 
 Also an important distinction is noted throughout:
 
