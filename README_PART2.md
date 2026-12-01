@@ -196,7 +196,7 @@ the reader will understand the nature of the testing falures, why gpt-6.2-sol vs
 of this project, and what constitutes a properly designed highly distributed and scalable node remedation system (and why 
 gpt-6.2-sol fails in this respect).   The three chapters form a cohesive trilogy. 
 
-The empirical testing for this is detailed in the update61 chapter of this README_PART2.md
+The empirical testing for this is detailed in the **update61** chapter of this README_PART2.md
 
 
 - Preface Update 15: What failed and how the failure was proven
