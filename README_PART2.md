@@ -4422,6 +4422,9 @@ For this system, a model is acceptable only when it behaves as a compatible impl
 
 A newer model does not replace a previously qualified model merely because it is newer or performs better on unrelated benchmarks.
 
+This topic is explored in great detail in the Preface updates 15, 16, and 17 trilogy in this README_PART2.md.
+
+
 ---
 
 ##### Fedora Qualification Decision
@@ -4451,7 +4454,7 @@ The remaining GPT-6.2 Alpine and macOS-brew qualification runs were no longer re
 
 The qualification process therefore returned to GPT-5.6 Sol as the production model baseline.
 
-Preface updates 15, 16, and 17 explore this topic in greater detail. 
+**Preface updates 15, 16, and 17 explore this topic in greater detail.** 
 
 
 
@@ -4468,7 +4471,7 @@ Preface updates 15, 16, and 17 explore this topic in greater detail.
 
 #### 5.Alpine POSIX Regressin Suite (expanded to 47 test cases)
 
-This testing was not performed becuase the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a 
+This testing was not performed because the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a 
 candidate. Preface updates 15, 16, and 17 explore this topic in greater detail.
 Gpt-5.6-sol will remain the production version for this project for now.
 
@@ -4485,7 +4488,7 @@ Gpt-5.6-sol will remain the production version for this project for now.
 
 #### 6.macOS-brew POSIX Regression Suite (expanded to 47 test cases)
 
-This testing was not performed becuase the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a
+This testing was not performed because the Fedora qualification testing in section 4 above failed the gpt-6.2-sol as a
 candidate. Preface updates 15, 16, and 17 explore this topic in greater detail.
 Gpt-5.6-sol will remain the production version for this project for now.
 
