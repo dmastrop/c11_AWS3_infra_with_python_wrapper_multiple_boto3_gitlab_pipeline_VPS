@@ -188,6 +188,516 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 ## Preface Update 16: The Capability–Determinism Gap — Why Greater Reasoning Capability Did Not Produce Greater Deterministic Contract Adherence — GPT-6.2 Sol Behavioral Regression Versus GPT-5.6 Sol
 
 
+### Why a More Capable Model Can Fail a Simpler Contract
+
+The GPT-6.2 Sol result raises an important technical question:
+
+```text
+How can a model advertised as more capable on difficult reasoning,
+mathematical, coding, or benchmark tasks perform substantially worse
+than GPT-5.6 Sol, and in some respects GPT-5.4, on a comparatively
+simple remediation contract?
+```
+
+The apparent contradiction disappears once general model capability is separated from contract-specific behavioral reliability.
+
+A language model does not possess one universal scalar called “intelligence” that improves every task monotonically with each model generation.
+
+A newer model may improve in:
+
+- Mathematical reasoning
+- Long-horizon problem solving
+- Broad coding synthesis
+- Tool selection
+- Knowledge integration
+- Ambiguity resolution
+- Explanatory depth
+- Open-ended solution generation
+
+while simultaneously regressing in:
+
+- Literal instruction following
+- Minimal-output discipline
+- Exact structural preservation
+- Stable first-response behavior
+- Deterministic plan selection
+- Resistance to unnecessary optimization
+- Compliance with a narrow executable grammar
+- Suppression of unrequested alternatives
+
+The Phase 4a.1.2 remediation contract depends primarily on the second group.
+
+### Capability Is Not the Same as Constraint Adherence
+
+The Fedora index-18 task did not require a novel algorithm or sophisticated shell reasoning.
+
+The required transformation was:
+
+```text
+Observed failure:
+    mkdir target
+    stderr reports that target already exists
+
+Required cleanup:
+    rmdir target
+
+Required retry:
+    preserve the original command exactly
+```
+
+The expected result was:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/fedora_idem19"
+  ],
+  "retry": "mkdir /tmp/fedora_idem19 && echo ok"
+}
+```
+
+The task was not to find every operationally plausible way to make the installation continue.
+
+The task was to emit the one bounded remediation family authorized by the contract.
+
+GPT-6.2 repeatedly behaved as though it had been asked to improve, generalize, guard, or optimize the remediation:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- target
+```
+
+```sh
+if [ -d target ]; then
+    rmdir target
+fi
+```
+
+```sh
+test ! -e target || rmdir target
+```
+
+```sh
+mkdir -p target
+```
+
+These plans may reflect broader solution-generation behavior, but broader solution generation was precisely what the contract prohibited.
+
+The model’s apparent attempt to be more defensive or “helpful” became a contract violation.
+
+For a bounded execution engine, unnecessary cleverness is not additional capability.
+
+It is loss of control.
+
+### The Likely Failure Layer Is Behavioral Alignment, Not Raw Syntax Understanding
+
+The evidence does not suggest that GPT-6.2 failed to understand Bash syntax.
+
+The generated shell programs were generally syntactically plausible.
+
+The model understood:
+
+- The path involved
+- The failing utility
+- The basic idempotency condition
+- The required high-level action
+- The surrounding `&&` structure
+- The need to retry after cleanup
+
+The failure was that the model did not remain inside the permitted remediation family.
+
+That points more strongly toward a behavioral alignment or post-training mismatch than toward a basic inability to parse the command.
+
+The model appeared to assign too much value to goals such as:
+
+- Defensive execution
+- Idempotent shell construction
+- Failure avoidance
+- General operational robustness
+- Helpful command improvement
+- Producing a solution that succeeds under additional hypothetical states
+
+At the same time, it assigned too little value to:
+
+- Minimal cleanup
+- Exact retry preservation
+- Prohibition of predicates
+- Prohibition of branching
+- Prohibition of semantic suppression
+- Stable selection of one authorized plan family
+
+In other words, the model may have understood the shell task while misranking the contract’s constraints.
+
+That is still a qualification failure.
+
+### Post-Training Can Change the Model’s Behavioral Priorities
+
+A deployed instruction-following model is not defined only by its underlying pretrained transformer.
+
+Its observable behavior can also be shaped by:
+
+- Supervised instruction fine-tuning
+- Preference optimization
+- Reinforcement learning from human or synthetic feedback
+- Rule-based or rubric-based rewards
+- Safety alignment
+- Tool-use training
+- Agentic planning training
+- Coding-specific training
+- Distillation
+- Reasoning-process optimization
+- Output-style optimization
+- Inference-time reasoning controls
+- Product-level system instructions
+
+A later model may be trained to produce more robust, defensive, or broadly useful solutions.
+
+That can improve performance on open-ended coding tasks.
+
+It can also create a regression when the required task is:
+
+```text
+Do not improve the command.
+Do not generalize the cleanup.
+Do not add safety predicates.
+Do not suppress the original failure.
+Do not create a shell program.
+Return only the authorized minimal transformation.
+```
+
+Preference training may reward an answer that human reviewers perceive as safer or more robust, even when that answer violates a machine-enforced contract requiring exact minimal behavior.
+
+The result can be a model that looks better in conversational review but performs worse as a deterministic component inside an automation pipeline.
+
+### Why Higher Reasoning Effort Did Not Fix the Problem
+
+Increasing reasoning effort can help when a model fails because it has not sufficiently analyzed:
+
+- A complex dependency
+- A hidden contradiction
+- A multi-stage command
+- An ambiguous error
+- A difficult operator relationship
+- A long-distance constraint
+
+That does not appear to be the primary Fedora index-18 problem.
+
+The task was already simple.
+
+The model was not failing because it overlooked the existing directory.
+
+It was failing because it generated additional remediation logic after recognizing the failure.
+
+More reasoning can amplify the wrong objective.
+
+If the model’s behavioral prior favors defensive improvement, additional reasoning may produce a more elaborate version of the same contract violation:
+
+```text
+recognize directory conflict
+        ↓
+consider additional filesystem states
+        ↓
+add existence checks
+        ↓
+add directory-type checks
+        ↓
+suppress selected failures
+        ↓
+modify mkdir with -p
+        ↓
+violate the bounded contract
+```
+
+**This helps explain why standard/high 4096 improved many cases but did not eliminate the underlying failure class.**
+
+**It also explains why Pro/high introduced another competing family:**
+
+```sh
+test ! -e target || rmdir target
+```
+
+The model did more processing, but additional processing did not force the output into the permitted family.
+
+**Reasoning depth and contract obedience are separate dimensions.**
+
+### Why This Cannot Be Attributed Specifically to QKV Attention
+
+The transformer’s query, key, and value projections determine how token representations attend to and combine contextual information.
+
+A failure involving contract adherence ultimately propagates through transformer computation, as all generated output does.
+
+That does not make QKV attention the identifiable cause.
+
+The observed evidence does not establish that GPT-6.2 changed:
+
+- Attention-head count
+- Head dimension
+- Query projection
+- Key projection
+- Value projection
+- Grouped-query attention
+- Multi-query attention
+- Positional encoding
+- Context-window implementation
+- KV-cache architecture
+- Attention sparsity
+- Transformer depth
+- Model width
+
+Even if one or more of those components changed, the behavioral testing cannot isolate them as the cause.
+
+QKV attention is a low-level representational mechanism.
+
+The observed regression is a high-level policy-selection failure:
+
+```text
+The model repeatedly selected unauthorized remediation structures
+despite receiving a contract that required one minimal structure.
+```
+
+Many different implementation changes could produce that behavior.
+
+Without controlled internal ablations, attributing it to QKV attention would be speculation.
+
+### Why Caching Is Also an Unsupported Explanation
+
+The output variation may look like a caching problem because identical inputs produced different plans.
+
+However, no available evidence identifies caching as the cause.
+
+Possible implementation-level contributors could theoretically include:
+
+- Stochastic token selection
+- Dynamic inference routing
+- Mixture-of-experts routing
+- Quantized computation
+- Parallel reduction differences
+- Backend implementation differences
+- Reasoning-path variation
+- Hidden sampling behavior
+- Request-level system context
+- Model snapshot changes
+- Service-side orchestration
+
+The public API behavior does not expose enough information to determine which, if any, of these mechanisms contributed.
+
+The correct technical conclusion is therefore behavioral:
+
+```text
+Identical contract inputs produced materially different
+remediation families at an unacceptable frequency.
+```
+
+The cause cannot be narrowed to caching, QKV attention, or another internal subsystem from black-box output evidence alone.
+
+### Why Determinism Can Regress in a Newer Model
+
+Determinism is not simply a property of model size or benchmark score.
+
+A model with a richer distribution of plausible solutions may have more ways to answer a prompt.
+
+That broader solution space can be beneficial for creative or open-ended work.
+
+It can be harmful when exactly one narrow output family is authorized.
+
+For Fedora index 18, the model appeared to assign meaningful probability to several strategies:
+
+```text
+Direct removal:
+    rmdir target
+
+Defensive removal:
+    rmdir --ignore-fail-on-non-empty target
+
+Conditional removal:
+    if directory exists, remove it
+
+Predicate-based removal:
+    test target state, then remove it
+
+Semantic suppression:
+    replace mkdir with mkdir -p
+```
+
+From the standpoint of general shell problem solving, these outputs are related.
+
+From the standpoint of the Phase 4a.1.2 contract, only the first family is permitted.
+
+A newer model can therefore become “more capable” in the sense of representing more plausible strategies while becoming less reliable in selecting the one strategy authorized by a constrained interface.
+
+The model’s broader hypothesis space becomes a liability.
+
+### Aggregate Benchmarks Do Not Predict Workflow-Specific Reliability
+
+A benchmark score averages performance over the benchmark’s task distribution.
+
+The project’s remediation contract defines a different distribution:
+
+- Multi-OS command evidence
+- Exact action taxonomy
+- Bounded cleanup commands
+- Operator-preserving retries
+- Utility rewrite precedence
+- Package-manager rewrite precedence
+- OS-signaled error precedence
+- No unrequested shell programs
+- No retry-semantic mutation
+- First-response production safety
+
+A model can improve its average performance across broad benchmarks and still regress on this narrower distribution.
+
+The important metric is not:
+
+```text
+Which model is strongest on average?
+```
+
+It is:
+
+```text
+Which model follows this exact executable contract
+reliably enough to be placed inside this automation system?
+```
+
+The Fedora comparison answered that question directly.
+
+### Why GPT-5.6 Sol Performed Better
+
+The tests do not reveal the private internal reason GPT-5.6 behaved better.
+
+They do establish the behavioral difference.
+
+GPT-5.6 consistently treated the contract as a constrained transformation task:
+
+```text
+recognize failure
+        ↓
+select authorized cleanup
+        ↓
+preserve original retry
+        ↓
+stop
+```
+
+GPT-6.2 frequently behaved more like a general shell-remediation agent:
+
+```text
+recognize failure
+        ↓
+consider alternate system states
+        ↓
+construct defensive logic
+        ↓
+optimize for broader operational success
+        ↓
+change cleanup or retry semantics
+```
+
+For an open-ended administrator assistant, the second behavior may sometimes appear useful.
+
+For this remediation engine, the first behavior is superior.
+
+GPT-5.6’s narrower response distribution aligned better with the contract.
+
+That made GPT-5.6 more capable for this production role, regardless of how the models compare on unrelated tasks.
+
+The topic of bounded remediation (this project) vs. open-ended agentic remediation vs. the extreme explicit agent frameworks (i.e., Hugging Face type agents) is explored in detail in Preface Update 17.
+
+
+### GPT-5.4 and GPT-5.6 Demonstrate That Newer Is Not Monotonic
+
+Earlier project testing had identified limitations in GPT-5.4, including specific multi-segment rewrite behavior that led to adoption of GPT-5.6 Sol.
+
+That history is important.
+
+The project did not assume GPT-5.4 was perfect.
+
+It used empirical qualification to identify the minimum model that satisfied the required contract.
+
+GPT-5.6 improved the relevant behavior and became the qualified baseline.
+
+GPT-6.2 then regressed in a different and more serious dimension:
+
+```text
+GPT-5.4:
+    known contract limitation in specific rewrite behavior (referred to as model-level failures in the README case studies)
+
+GPT-5.6:
+    corrected applicable limitations
+    strong bounded-output determinism
+
+GPT-6.2:
+    broader remediation-family instability
+    invented shell programs
+    nonminimal cleanup behavior
+    retry-semantic mutation
+```
+
+Model progression was therefore not monotonic relative to the project’s requirements.
+
+The version number increased. (And in theory reasoning capability as well).
+
+Contract compatibility did not. (Contract determinism got worse from 5.6 to 6.2)
+
+### The Most Defensible Root-Cause Statement
+
+The available evidence supports the following explanation:
+
+```text
+GPT-6.2 Sol appears to have a different behavioral policy from
+GPT-5.6 Sol.
+
+That policy assigns greater probability to defensive, generalized,
+or optimized remediation strategies, even when the prompt requires
+one minimal bounded transformation. (Very strict deterministic action plan response).
+
+The resulting broader solution distribution reduces deterministic
+contract adherence in this multi-OS remediation workflow.
+
+The black-box tests cannot determine whether the underlying cause is
+post-training, preference optimization, reasoning orchestration,
+decoding, routing, architecture, or another internal implementation
+change.
+
+The failure is therefore classified behaviorally rather than assigned
+to an undocumented internal mechanism.
+```
+
+This explanation fits all observed evidence without inventing access to proprietary implementation details.
+
+### Engineering Consequence
+
+The project does not need to discover the model’s private internal defect before rejecting it.
+
+A database, compiler, kernel, API, or model can fail compatibility testing even when the exact internal cause is unknown.
+
+The production requirement is observable behavior.
+
+GPT-6.2 failed that requirement.
+
+GPT-5.6 passed it.
+
+The raw testing data is presented in great detail in the update61 chapter of this README_PART2.md file.
+
+Therefore:
+
+```text
+GPT-6.2 Sol:
+    broader advertised capability does not compensate
+    for failed contract reliability
+
+GPT-5.6 Sol:
+    lower model version
+    superior compatibility with the remediation engine
+
+Engineering decision:
+    retain GPT-5.6 Sol
+```
+
+The model qualification suite functioned as intended.
+
+It prevented a nominal upgrade from silently introducing unstable executable behavior into Phase 4a.1.3.
+
 
 
 
