@@ -1105,7 +1105,9 @@ For a human-supervised troubleshooting agent, that tendency may sometimes be use
 
 For an automated single-call remediation hook, it is unsafe because the additional logic has not been qualified and may be executed without review.
 
-In Phase4a.1.4 an iterative loop call to the LLM inside the AI/MCP hook (python) code will be implemented and this coupled with gpt-6.2-sol behavior would be even more detrimental to the paradigm, moving it even closer to the explicit iterative agent framework.
+In Phase 4a.1.4 an iterative loop call to the LLM inside the AI/MCP hook (python) code will be implemented and this coupled with gpt-6.2-sol behavior would be even more detrimental to the paradigm, moving it even closer to the explicit iterative agent framework.
+This topic in the context of Phase 4a.1.4 is disussed in Preface Update 18 as part of the early Phase 4a.1.4 design plan.
+
 
 The correct architectural conclusion is not that all agent behavior is inherently defective.
 
@@ -1133,13 +1135,15 @@ It requires:
 - No autonomous expansion of the workflow
 
 The architectural error would be allowing behavior designed for the first environment to leak into the second.
+
+
 ---
 
 ### Why External Constraints Remain Necessary
 
 An LLM is probabilistic.
 
-The surrounding system must enforce deterministic boundaries.
+The surrounding system must enforce deterministic boundaries. (More on this design framework in Preface Update 18)
 
 A production agent or remediation component should be constrained through:
 
