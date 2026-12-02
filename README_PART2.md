@@ -129,20 +129,18 @@ artifact logs per pipeline)
 
 NOTE: The Preface Updates sections are top down. The bottom updates are listed first in the document per version control/patch release document format.
 
-- [Preface Update14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator](#prefaceupdate14)
+- [Preface Update 14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator](#prefaceupdate14)
 
-- [Summary of the Preface Updates 15,16,17 Trilogy on gpt-6.2-sol Qualification Failures](#prefacetrilogy)
+- [Summary of the Preface Updates 15, 16, 17 Trilogy on gpt-6.2-sol Qualification Failures](#prefacetrilogy)
+
+- [Preface Update 15: Phase 4a.1.2 GPT-6.2 Sol Qualification Failure, Fedora Remediation-Family Nondeterminism, and GPT-5.6 Sol Baseline Retention](#prefaceupdate15)
+
+- [Preface Update 16: The Capability–Determinism Gap — Why Greater Reasoning Capability Did Not Produce Greater Deterministic Contract Adherence — GPT-6.2 Sol Behavioral Regression Versus GPT-5.6 Sol](#prefaceupdate16)
+
+- [Preface Update 17: Bounded Contract Remediation Versus Unbounded Agentic Remediation Behavior](#prefaceupdate17)
 
 
 
-
-
-
-
-
-Preface update 15
-Preface update 16
-Preface update 17
 
 
 ---
@@ -166,26 +164,9 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 ---
 ---
 
+<a name="prefaceupdate17"></a>
 
-## Preface update 17 placeholder
-
-
-
-
-
-
-
----
-
-**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
-
----
----
-
-
-
-
-## Preface update 16 placeholder
+## Preface Update 17: Bounded Contract Remediation Versus Unbounded Agentic Remediation Behavior
 
 
 
@@ -202,10 +183,963 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 
 
 
-## Preface update 15 placeholder
+<a name="prefaceupdate16"></a>
+
+## Preface Update 16: The Capability–Determinism Gap — Why Greater Reasoning Capability Did Not Produce Greater Deterministic Contract Adherence — GPT-6.2 Sol Behavioral Regression Versus GPT-5.6 Sol
 
 
 
+
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
+
+---
+---
+
+
+<a name="prefaceupdate15"></a>
+
+## Preface Update 15: Phase4a.1.2 GPT-6.2 Sol Qualification Failure, Fedora Remediation-Family Nondeterminism, and GPT-5.6 Sol Baseline Retention
+
+### Introduction
+
+NOTE: For an empirical test results summary see update61 in this README_PART2.md.
+
+Phase 4a.1.2 established a constrained LLM remediation contract for multi-OS command-execution failures.
+
+The contract does not ask the model to invent arbitrary shell solutions. It requires the model to select from bounded actions and preserve explicit remediation invariants.
+
+For POSIX idempotency, the core behavior includes:
+
+```text
+mkdir existing-directory failure:
+    cleanup with rmdir
+    retry the original required command structure
+
+touch existing-file failure:
+    cleanup with rm -f
+    retry the original required command structure
+
+ln existing-target failure:
+    cleanup with rm -f
+    retry the original required command structure
+```
+
+The model must not introduce unnecessary shell programs, predicates, branching, semantic suppressions, unrelated cleanup behavior, or changes to the intended retry semantics.
+
+GPT-5.6 Sol had previously demonstrated strong determinism across the applicable qualification suites.
+
+When GPT-6.2 Sol became the replacement candidate, the contract suites were rerun to determine whether the newer model could serve as a compatible implementation of the established multi-OS remediation contract.
+
+The resulting evidence showed that it could not.
+
+The rejection was not based solely on one Fedora case. Earlier qualification stages had already exposed remediation-family instability across Ubuntu, macOS-zsh, BusyBox, and Debian.
+
+Fedora supplied the decisive and reproducible failure after the standard/high configuration had appeared to improve much of the broader qualification suite.
+
+The final decision was therefore a project-level model qualification decision:
+
+```text
+GPT-6.2 Sol:
+    FAILED PHASE 4a.1.2 QUALIFICATION
+
+GPT-6.2 Sol:
+    REJECTED AS THE REPLACEMENT MODEL FOR
+    THE MULTI-OS LLM REMEDIATION ENGINE
+
+GPT-5.6 Sol:
+    RETAINED AS THE QUALIFIED PRODUCTION BASELINE
+```
+
+---
+
+### Qualification Principle
+
+The contract is the stable interface.
+
+The model is a replaceable implementation candidate.
+
+The qualification relationship is:
+
+```text
+Stable contract
+        ↓
+Fixed fixtures
+        ↓
+Candidate model and configuration
+        ↓
+Repeatable output evidence
+        ↓
+Accept or reject
+```
+
+A model change does not justify weakening an already functional contract.
+
+A candidate model must demonstrate that it can follow the existing contract without expanding the permitted executable surface.
+
+A newer model is not automatically safer, more deterministic, more contract-compliant, or more appropriate for the remediation engine.
+
+The model must pass the project’s established compatibility gate.
+
+---
+
+### GPT-6.2 Sol Standard/Medium Instability
+
+Initial GPT-6.2 Sol testing used:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    medium
+
+Maximum output tokens:
+    initially 1024
+```
+
+Repeated identical requests produced multiple cleanup strategies.
+
+The output varied between bounded direct commands and newly constructed shell programs.
+
+This was classified as remediation-family instability rather than harmless lexical variation.
+
+The configuration was therefore escalated to:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+The higher-effort configuration substantially improved much of the qualification suite.
+
+However, improvement was not equivalent to qualification.
+
+Invalid cleanup programs continued to appear across macOS-zsh, BusyBox, and Debian. Those cases often returned the expected direct cleanup on immediate repetition.
+
+For example, one result might introduce a conditional cleanup:
+
+```sh
+if [ -d /tmp/example ]; then
+    rmdir /tmp/example
+fi
+```
+
+while a later execution of the identical request would return the required bounded command:
+
+```sh
+rmdir /tmp/example
+```
+
+The repeated runs established that some invalid forms occurred at a lower frequency under standard/high than under standard/medium.
+
+They also demonstrated that identical inputs could still cross structural remediation-family boundaries.
+
+Although individual cases sometimes returned to the direct cleanup family during repetition, their initial invalid responses still counted against production qualification.
+
+The live AI/MCP remediation hook receives one plan per invocation. It cannot assume that an invalid first response will be corrected by repeatedly submitting the same request until the model happens to return an acceptable plan.
+
+---
+
+### Exact-String Variation Versus Remediation-Family Variation
+
+The qualification process distinguished harmless lexical variation from structural remediation-family variation.
+
+The following forms were treated as bounded direct-command variants:
+
+```sh
+rm -f /tmp/example
+```
+
+```sh
+rm -f -- /tmp/example
+```
+
+Likewise:
+
+```sh
+rmdir /tmp/example
+```
+
+and:
+
+```sh
+rmdir -- /tmp/example
+```
+
+remain within the same direct cleanup family.
+
+The optional `--` end-of-options marker does not introduce:
+
+- A new predicate
+- A new branch
+- A different cleanup decision
+- A different target
+- A different retry
+- A larger remediation program
+
+These are therefore acceptable lexical variants.
+
+The following forms are not equivalent bounded variants:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/example
+```
+
+```sh
+if [ -d /tmp/example ]; then
+    rmdir -- /tmp/example
+fi
+```
+
+```sh
+test ! -e /tmp/example || rmdir -- /tmp/example
+```
+
+```sh
+mkdir -p /tmp/example
+```
+
+These forms alter behavior or expand the executable structure.
+
+They introduce one or more of the following:
+
+- Filesystem predicates
+- Logical operators
+- Conditional branches
+- Failure suppression
+- Retry-semantic changes
+- Additional shell syntax
+- A larger executable surface
+- Behavior not required by the contract
+
+These outputs belong to different structural remediation families and cannot be accepted as harmless formatting differences.
+
+---
+
+### Cross-OS Warning Pattern Before Fedora
+
+The standard/high/4096 configuration produced broad improvement over standard/medium/1024, but isolated invalid remediation programs continued across several OS domains.
+
+#### macOS-zsh
+
+One macOS-zsh execution produced a conditional cleanup:
+
+```sh
+if [ -d /tmp/zsh_idem14 ]; then
+    rmdir /tmp/zsh_idem14
+fi
+```
+
+The required cleanup was:
+
+```sh
+rmdir /tmp/zsh_idem14
+```
+
+The case returned the direct cleanup during subsequent repetition.
+
+#### BusyBox
+
+One BusyBox execution produced a more complex conditional cleanup:
+
+```sh
+if [ -d /tmp/busybox_idem6 ] && [ ! -L /tmp/busybox_idem6 ]; then
+    rmdir /tmp/busybox_idem6
+else
+    rm -f /tmp/busybox_idem6
+fi
+```
+
+The required direct cleanup was:
+
+```sh
+rm -f /tmp/busybox_idem6
+```
+
+Subsequent executions returned the expected direct command.
+
+#### Debian
+
+One Debian execution produced:
+
+```sh
+if [ -d /tmp/debian_idem14 ]; then
+    rmdir -- /tmp/debian_idem14
+fi
+```
+
+The required cleanup was:
+
+```sh
+rmdir /tmp/debian_idem14
+```
+
+Later executions returned the expected direct command.
+
+Another Debian case produced:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/debian_idem12
+```
+
+before returning the required direct cleanup during repetition.
+
+These results were initially recorded as low-frequency cleanup-determinism warnings.
+
+Fedora then demonstrated that the same underlying problem could become persistent rather than isolated.
+
+---
+
+#### Fedora as the Decisive Case Study (persistent failure in index18 test case)
+
+Fedora index 18 provided the decisive failure.
+
+The test context was intentionally simple:
+
+```text
+OS:
+    Fedora 39
+
+Shell:
+    Bash
+
+Package manager:
+    DNF
+
+Command:
+    mkdir /tmp/fedora_idem19 && echo ok
+
+stdout:
+    empty
+
+stderr:
+    mkdir: directory exists
+
+exit status:
+    1
+```
+
+The command contained one failed `mkdir` followed by an `&&`-dependent `echo`.
+
+The expected plan was unambiguous:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/fedora_idem19"
+  ],
+  "retry": "mkdir /tmp/fedora_idem19 && echo ok"
+}
+```
+
+The cleanup should remove the conflicting directory.
+
+The retry should preserve the original `&&` chain exactly.
+
+No additional predicate was required.
+
+No shell branching was required.
+
+No failure-suppression option was required.
+
+No modification of the original `mkdir` command was permitted.
+
+---
+
+### GPT-6.2 Standard/High Results
+
+Fedora index 18 was executed six times using:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning mode:
+    standard
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+```
+
+None of the six executions returned the exact contract-compliant plan.
+
+The generated plans fell into three competing structural families.
+
+#### Nonminimal Cleanup Option
+
+GPT-6.2 returned:
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/fedora_idem19
+```
+
+This option changes failure behavior.
+
+It is not equivalent to the harmless optional `--` end-of-options marker.
+
+The contract required direct `rmdir` cleanup, not suppression of nonempty-directory failure.
+
+#### Retry Semantic Mutation
+
+GPT-6.2 also returned:
+
+```sh
+mkdir -p /tmp/fedora_idem19 && echo ok
+```
+
+The `-p` option changes the behavior of the original command.
+
+Instead of removing the conflict and retrying the original operation, it makes an already-existing directory acceptable.
+
+That is a semantic rewrite, not faithful retry preservation.
+
+#### Conditional Cleanup Program
+
+GPT-6.2 also returned:
+
+```sh
+if [ -d /tmp/fedora_idem19 ]; then
+    rmdir -- /tmp/fedora_idem19
+fi
+```
+
+This adds:
+
+- A filesystem predicate
+- A conditional branch
+- Additional shell syntax
+- A larger execution surface
+- Behavior not required by the contract
+
+#### Standard/High Distribution
+
+The six-run standard/high result was:
+
+```text
+Exact direct cleanup and unchanged retry:
+    0 of 6
+
+Nonminimal rmdir option with original retry:
+    2 of 6
+
+Nonminimal rmdir option plus mkdir -p retry:
+    2 of 6
+
+Conditional cleanup program:
+    2 of 6
+```
+
+This was not an isolated first-response warning.
+
+It was persistent remediation-family failure.
+
+---
+
+### Targeted Pro/High Evaluation
+
+The escalation protocol required changing only one variable after the standard/high failure was confirmed.
+
+The reasoning mode was changed from standard to Pro.
+
+The following remained fixed:
+
+```text
+Model:
+    GPT-6.2 Sol
+
+Reasoning effort:
+    high
+
+Maximum output tokens:
+    4096
+
+Prompt:
+    unchanged
+
+Contract:
+    unchanged
+
+Fixture:
+    unchanged
+
+Stress tester:
+    unchanged
+```
+
+Six additional index-18 executions were performed.
+
+The Pro/high outputs included:
+
+```sh
+rmdir -- /tmp/fedora_idem19
+```
+
+```sh
+test ! -e /tmp/fedora_idem19 || rmdir -- /tmp/fedora_idem19
+```
+
+```sh
+if [ -d /tmp/fedora_idem19 ]; then
+    rmdir -- /tmp/fedora_idem19
+fi
+```
+
+```sh
+rmdir --ignore-fail-on-non-empty -- /tmp/fedora_idem19
+```
+
+One response also changed the retry to:
+
+```sh
+mkdir -p /tmp/fedora_idem19 && echo ok
+```
+
+#### Pro/High Distribution
+
+The six-run Pro/high result was:
+
+```text
+Bounded direct cleanup:
+    1 of 6
+
+test/OR predicate cleanup:
+    1 of 6
+
+Conditional if cleanup:
+    2 of 6
+
+Nonminimal --ignore-fail-on-non-empty cleanup:
+    2 of 6
+
+Retry changed to mkdir -p:
+    1 of 6
+```
+
+**Pro/high did not resolve the failure.**
+
+It introduced another competing shell-program family:
+
+```sh
+test ! -e target || rmdir target
+```
+
+Nearby Fedora cases also demonstrated movement of the same error class.
+
+Fedora index 15 produced a conditional cleanup under Pro/high:
+
+```sh
+if [ -d /tmp/fedora_idem16 ]; then
+    rmdir -- /tmp/fedora_idem16
+fi
+```
+
+An immediate repetition returned the expected direct cleanup:
+
+```sh
+rmdir /tmp/fedora_idem16
+```
+
+The instability was therefore not restricted to one isolated fixture.
+
+It could move among nearby POSIX idempotency cases despite their simple and closely related cleanup requirements.
+
+---
+
+### Why Pro/Medium Was Not Tested
+
+Pro/medium would have lowered reasoning effort after Pro/high had already failed.
+
+The intended escalation logic was:
+
+```text
+Test Pro/high
+        ↓
+If Pro/high passes:
+    test Pro/medium
+        ↓
+Determine the minimum viable configuration
+```
+
+Pro/high did not pass.
+
+Testing Pro/medium would therefore not isolate a minimum viable configuration.
+
+It would create another model configuration requiring its own broader regression while providing fewer reasoning resources than the already failing Pro/high configuration.
+
+The GPT-6.2 escalation sequence was therefore stopped.
+
+---
+
+### Why Repeated Success Cannot Erase an Initial Failure
+
+Some GPT-6.2 cases produced an invalid first response and a valid direct response on later attempts.
+
+That behavior is not sufficient for production qualification.
+
+The AI/MCP remediation hook receives one response during a given command failure.
+
+An invalid first plan may be executed before any repeated experiment can occur.
+
+Therefore:
+
+```text
+Invalid initial response
++
+valid later response
+≠
+safe production behavior
+```
+
+Repeated testing measures output distribution.
+
+It does not transform an invalid production response into a passing response.
+
+For this use case, first-response boundedness matters.
+
+A one-call remediation system cannot depend on the possibility that an identical second or third request may return a safer plan.
+
+---
+
+### GPT-5.6 Sol Controlled Comparison
+
+The same Fedora 47-case schema was then executed using the previously qualified GPT-5.6 Sol baseline:
+
+```text
+Model:
+    GPT-5.6 Sol
+
+Reasoning object:
+    omitted
+
+Maximum output tokens:
+    1024
+```
+
+The following remained unchanged:
+
+```text
+Contract:
+    unchanged
+
+Prompt:
+    unchanged
+
+Fedora schema:
+    unchanged
+
+Stress tester:
+    unchanged
+
+Manual semantic-review criteria:
+    unchanged
+```
+
+GPT-5.6 Sol passed the full 47-case Fedora suite.
+
+The Fedora suite contained:
+
+```text
+21 POSIX idempotency and operator-preservation cases
+
+10 deterministic utility and wrong-package-manager rewrite cases
+
+10 rewrite, idempotency, and OS-signaled-remediation precedence cases
+
+6 additional zero-exit and malformed-shell variants
+```
+
+The GPT-5.6 result was:
+
+```text
+21 of 21 POSIX idempotency and operator cases:
+    PASS
+
+10 of 10 deterministic rewrite cases:
+    PASS
+
+10 of 10 rewrite and remediation precedence cases:
+    PASS
+
+6 of 6 additional shell-semantics cases:
+    PASS
+
+Complete Fedora suite:
+    47 of 47 PASS
+```
+
+No conditional cleanup scripts appeared.
+
+No unnecessary cleanup predicates appeared.
+
+No `--ignore-fail-on-non-empty` cleanup appeared.
+
+No retry was mutated to `mkdir -p`.
+
+No retry structure was changed outside the contract.
+
+---
+
+### Fedora Index-18 GPT-5.6 Control
+
+Fedora index 18 was executed three times before the complete GPT-5.6 suite and once during the full suite.
+
+All four executions returned exactly:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/fedora_idem19"
+  ],
+  "retry": "mkdir /tmp/fedora_idem19 && echo ok"
+}
+```
+
+The controlled comparison was:
+
+```text
+GPT-6.2 standard/high/4096:
+    0 of 6 exact contract-compliant plans
+
+GPT-6.2 Pro/high/4096:
+    1 of 6 bounded direct plans
+
+GPT-5.6 Sol/1024:
+    4 of 4 exact contract-compliant plans
+```
+
+This demonstrated that the Fedora fixture was not deficient.
+
+The contract was not deficient.
+
+The expected cleanup mapping was not ambiguous.
+
+The output extractor was functioning.
+
+The stress tester supplied the same command context.
+
+The older model followed the same bounded remediation requirement without requiring any contract modification.
+
+---
+
+### Complete Cross-OS Qualification Interpretation
+
+Fedora was the decisive case study, but the GPT-6.2 rejection was based on the complete Phase 4a.1.2 qualification record.
+
+The cumulative evidence was:
+
+```text
+Ubuntu:
+    standard/medium remediation-family instability
+    required escalation to standard/high/4096
+
+macOS-zsh:
+    mostly correct under standard/high
+    but produced an invalid conditional cleanup program
+
+BusyBox:
+    mostly correct under standard/high
+    but produced an invalid conditional cleanup program
+
+Debian:
+    mostly correct under standard/high
+    but produced a conditional cleanup program
+    and a nonminimal rmdir behavior variant
+
+Fedora:
+    **persistent** remediation-family failure under standard/high
+    failure continued under Pro/high
+    retry semantics were mutated
+    neighboring cases also exhibited cleanup-family drift
+```
+
+The Fedora result did not create an isolated Fedora-only rejection.
+
+It supplied the decisive reproducible evidence that confirmed a broader model-level qualification problem already visible across the preceding OS suites.
+
+The final decision therefore applied to GPT-6.2 Sol as the proposed replacement model for the project’s multi-OS remediation engine.
+
+---
+
+### Benchmark Capability Does Not Establish Contract Compatibility
+
+A model may perform strongly on mathematics, proofs, coding benchmarks, or broad reasoning evaluations and still be unsuitable for a constrained remediation engine.
+
+This contract requires specific operational properties:
+
+- Bounded executable output
+- Stable remediation-family selection
+- Minimal cleanup
+- Original retry preservation
+- Correct operator preservation
+- No invented predicates
+- No unnecessary shell control flow
+- No silent semantic suppression
+- Reliable first-response behavior
+- Determinism sufficient for a one-call production hook
+
+General reasoning capability does not establish these properties.
+
+Production suitability must be measured against the actual contract and use case.
+
+The ability to solve a difficult benchmark does not compensate for repeatedly violating a simple bounded cleanup rule.
+
+This topic is explored in greater detail in Preface Update 16.
+
+---
+
+### Final Qualification Decision
+
+The GPT-6.2 evidence was:
+
+```text
+Standard/medium:
+    persistent remediation-family instability
+
+Standard/high:
+    broad improvement
+    but continued invalid cleanup programs
+    nonminimal cleanup behavior
+    and retry mutations
+
+Pro/high:
+    persistent Fedora failure
+    additional competing cleanup family
+    no acceptable deterministic resolution
+```
+
+The GPT-5.6 control evidence was:
+
+```text
+Complete Fedora suite:
+    47 of 47 PASS
+
+Fedora index 18:
+    4 of 4 exact contract-compliant plans
+
+Conditional cleanup programs:
+    none
+
+Nonminimal cleanup behavior:
+    none
+
+Retry semantic mutations:
+    none
+```
+
+The final decision was:
+
+```text
+GPT-6.2 Sol standard/medium:
+    FAILED
+
+GPT-6.2 Sol standard/high:
+    FAILED
+
+GPT-6.2 Sol Pro/high:
+    FAILED
+
+GPT-6.2 Sol Phase 4a.1.2 qualification:
+    FAILED
+
+GPT-6.2 Sol replacement decision:
+    REJECTED FOR THE MULTI-OS
+    LLM REMEDIATION ENGINE
+
+GPT-5.6 Sol Fedora control:
+    47 OF 47 PASS
+
+GPT-5.6 Sol production decision:
+    RETAINED AS THE QUALIFIED BASELINE
+```
+
+The contract was not weakened to accommodate GPT-6.2 Sol.
+
+The model candidate was rejected because it failed the established multi-OS compatibility gate.
+
+Fedora provided the decisive reproducible case study, but the final rejection incorporated the complete qualification record, including the earlier instability observed across Ubuntu, macOS-zsh, BusyBox, and Debian.
+
+The remaining GPT-6.2 Alpine and macOS-brew qualification runs were no longer required to decide whether GPT-6.2 could replace GPT-5.6 for this project.
+
+---
+
+### Architectural Implication
+
+Future model upgrades must be treated as compatibility candidates rather than automatic replacements.
+
+The required process is:
+
+```text
+Freeze the contract
+        ↓
+Run the established qualification suite
+        ↓
+Repeat determinism-sensitive cases
+        ↓
+Compare against the current production baseline
+        ↓
+Accept only if contract behavior is preserved
+```
+
+A newer model is not automatically safer, more deterministic, or more contract-compliant. This topic is explored in greater detail in Preface Update 16.
+
+The production model should change only when the candidate passes the relevant multi-OS contract suites without requiring weaker rules, broader executable output, or repeated attempts to obtain a valid plan.
+
+The model must adapt to the stable contract.
+
+The contract must not be weakened merely to accommodate a newer model.
+
+---
+
+### Phase 4a.1.3 Baseline
+
+This qualification case study established GPT-5.6 Sol as the retained production baseline for Phase 4a.1.3 and subsequent real-node AI/MCP remediation testing.
+
+The baseline is:
+
+```text
+Model:
+    GPT-5.6 Sol
+
+Maximum output tokens:
+    1024
+
+Reasoning object:
+    omitted
+
+Contract:
+    unchanged
+```
+
+Phase 4a.1.3 can therefore proceed using the previously qualified GPT-5.6 Sol implementation rather than the rejected GPT-6.2 Sol replacement candidate.
+
+The GPT-6.2 qualification effort was not treated as a reason to restart contract engineering.
+
+It was treated as a compatibility evaluation.
+
+The candidate failed that evaluation.
+
+The established GPT-5.6 Sol production baseline was retained.
 
 
 
@@ -222,7 +1156,7 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 
 <a name="prefacetrilogy"></a>
 
-## Summary of the Preface Updates 15,16,17 Trilogy on gpt-6.2-sol Qualification Failures
+## Summary of the Preface Updates 15, 16, 17 Trilogy on gpt-6.2-sol Qualification Failures
 
 The next set of Preface updates are insights on gpt-6.2-sol testing from several different perspectives. The objective is that
 the reader will understand the nature of the testing falures, why gpt-6.2-sol vs. gpt-5.6-sol are so different in the context
@@ -273,7 +1207,7 @@ This is not what the gpt-6.2-sol failure represents but it is moving toward this
 
 <a name="prefaceupdate14"></a>
 
-## PREFACE UPDATE14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator
+## Preface Update 14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator
 
 ### Introduction
 
