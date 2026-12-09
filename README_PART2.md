@@ -139,7 +139,7 @@ NOTE: The Preface Updates sections are top down. The bottom updates are listed f
 
 - [Preface Update 17: Bounded Contract Remediation Versus Unbounded Agentic Remediation Behavior](#prefaceupdate17)
 
-
+- [Preface Update 18: Phase 4a.1.4 The Capability-Allocation Problem in Iterative OS Remediation with Multiple Calls to the LLM](#prefaceupdate18)
 
 
 
@@ -163,6 +163,1276 @@ UPDATES are always added to this document in a top down fashion similar to a ver
 
 ---
 ---
+
+
+
+
+<a name="prefaceupdate18"></a>
+
+## Preface Update 18: Phase 4a.1.4 The Capability-Allocation Problem in Iterative OS Remediation with Multiple Calls to the LLM
+
+### Introduction
+
+This Preface Update 18 is a natural extension of the concepts detailed in Preface Update 17.
+
+
+The Phase 4a.1.2 qualification tests evaluated single-response remediation behavior.
+
+The model received one execution context and returned one action plan.
+
+Even without an iterative tool loop, GPT-6.2 Sol demonstrated a higher propensity for:
+
+```text
+intervention-expanding plan synthesis
+```
+
+The model repeatedly overrode minimality constraints in favor of:
+
+```text
+generalized operational success
+```
+
+Examples included:
+
+- Conditional cleanup programs
+- Filesystem predicates
+- Logical control operators
+- Failure-suppression flags
+- Retry mutation from `mkdir` to `mkdir -p`
+- Multiple remediation families for identical evidence
+
+This behavior was sufficient to disqualify GPT-6.2 Sol from the bounded Phase 4a.1.2 remediation contract.
+
+The planned Phase 4a.1.4 retry loop (implemented in module2f of the  python code) makes the architectural issue more important.
+
+Phase 4a.1.4 will support failures that legitimately require multiple ordered remediation passes, such as:
+
+```text
+deterministic utility or package-manager rewrite
+        ↓
+retry execution
+        ↓
+idempotency remediation
+        ↓
+retry execution
+        ↓
+OS-signaled remediation
+        ↓
+final retry
+```
+
+That loop is necessary because some command contexts contain several failure layers that cannot be remediated safely in one transformation.
+
+However, once model output can influence execution and the resulting execution evidence can invoke the model again, the system begins to acquire limited agent-like feedback behavior.
+
+The capability-allocation problem is therefore:
+
+```text
+How can the system use the model’s semantic reasoning
+across several remediation stages without granting the
+model authority to expand the workflow, command language,
+or remediation objective?
+```
+
+---
+
+### Model Capability Is Not the Same as Allocated Authority
+
+A model may be capable of:
+
+- Generating complete shell programs
+- Adding defensive predicates
+- Selecting alternative commands
+- Suppressing expected failures
+- Rewriting command semantics
+- Constructing multi-stage recovery plans
+- Reasoning about hypothetical filesystem states
+- Iteratively adapting to new execution output
+
+The existence of a capability does not mean the production system should authorize that capability.
+
+The remediation engine may need the model to perform only a narrow subset:
+
+```text
+Classify the current failure layer.
+
+Select the applicable contract rule.
+
+Return the authorized minimal transformation.
+
+Preserve all required command structure.
+
+Stop.
+```
+
+This distinction can be expressed as:
+
+```text
+Model capability:
+    what the model can generate
+
+Allocated authority:
+    what the system permits the model to decide
+
+Executable authority:
+    what the runtime is willing to execute
+```
+
+Those three sets should not be identical.
+
+A broadly capable model should operate inside a much narrower authority envelope.
+
+---
+
+### The Capability-Allocation Principle
+
+The governing principle is:
+
+```text
+Allocate only the minimum model capability necessary
+for the current remediation stage.
+```
+
+For example:
+
+```text
+Rewrite stage:
+    permit deterministic utility or package-manager correction
+    prohibit cleanup commands
+    prohibit unrelated command mutation
+```
+
+```text
+Idempotency stage:
+    permit only the cleanup family authorized by the evidence
+    preserve the required retry
+    prohibit predicates and shell branching
+```
+
+```text
+OS-signaled remediation stage:
+    permit only the bounded transformation defined by the
+    applicable OS rule
+    prohibit return to already-resolved remediation stages
+```
+
+The model may possess enough general capability to construct a much broader plan.
+
+The execution system must refuse to allocate that authority.
+
+---
+
+### Why Iteration Changes the Risk Profile
+
+A single model call produces one plan.
+
+An iterative remediation loop can produce a trajectory:
+
+```text
+context 0
+    ↓
+model plan 1
+    ↓
+execution result 1
+    ↓
+context 1
+    ↓
+model plan 2
+    ↓
+execution result 2
+    ↓
+context 2
+    ↓
+model plan 3
+```
+
+This is still not equivalent to a fully autonomous agent if Python controls:
+
+- Which stages exist
+- Which action families are legal
+- Whether another iteration is permitted
+- Which commands may execute
+- How many iterations may occur
+- Which state transitions are valid
+- When processing must stop
+
+Nevertheless, iteration creates an opportunity for model-generated variability to compound.
+
+If the model returns out-of-family commands at each stage, the loop can become:
+
+```text
+observe failure
+        ↓
+invent broader remediation
+        ↓
+alter system state
+        ↓
+observe new failure
+        ↓
+invent another remediation
+        ↓
+continue until a command appears successful
+```
+
+That is not bounded remediation.
+
+It is open-ended iterative plan synthesis.
+
+---
+
+### The Risk of “Keep Trying Until Something Works”
+
+A remediation loop must never be defined implicitly as:
+
+```text
+continue asking the model for commands
+until the command exits successfully
+```
+
+An exit status of zero does not prove that the intended operation was preserved.
+
+The model may obtain success by:
+
+- Suppressing the original failure
+- Replacing the command with a more permissive variant
+- Skipping a required operation
+- Adding a conditional that avoids execution
+- Changing the target
+- Removing more state than authorized
+- Altering command ordering
+- Converting a required failure signal into apparent success
+
+The Fedora case demonstrated this risk in miniature:
+
+```sh
+mkdir target
+```
+
+was changed to:
+
+```sh
+mkdir -p target
+```
+
+The changed command was more likely to return success.
+
+But success no longer proved that the original command had succeeded after authorized cleanup.
+
+An iterative loop that rewarded only successful exit status could reinforce that behavior.
+
+The model could keep changing the problem until the observable failure disappeared.
+
+That would be optimization against the signal rather than remediation of the intended operation.
+
+---
+
+### Operational Risk Model
+
+The operational risk can be represented conceptually as:
+
+```text
+Operational risk
+    =
+model output variability
+    ×
+available functionality
+    ×
+granted permissions
+    ×
+execution autonomy
+    ×
+irreversibility
+```
+
+This is not a calibrated numerical equation.
+
+It is an architectural relationship showing how several risk factors amplify one another.
+
+#### Model output variability
+
+How many materially different executable plans can identical evidence produce?
+
+#### Available functionality
+
+Can the model select only a small set of typed actions, or can it generate arbitrary shell programs?
+
+#### Granted permissions
+
+Can the execution identity modify one temporary target, or does it have broad administrative authority over the node?
+
+#### Execution autonomy
+
+Does deterministic code approve each state transition, or can the model continue choosing and executing actions?
+
+#### Irreversibility
+
+Can an incorrect action be rolled back, or can it permanently modify files, packages, services, users, permissions, storage, or network state?
+
+GPT-6.2 increased the first factor during qualification by generating several remediation families for the same simple evidence.
+
+Phase 4a.1.4 must prevent that variability from multiplying through the remaining factors.
+
+---
+
+### Why OS Remediation Is Especially Sensitive
+
+An OS shell exposes composable, state-changing primitives.
+
+A small generated variation can change:
+
+- Which paths are removed
+- Which failures remain visible
+- Whether a command succeeds despite an unexpected state
+- Whether later command segments execute
+- Whether the registry records a genuine repair or a suppressed error
+- Whether the operation is reversible
+- Whether permissions or services are changed
+- Whether the same plan behaves consistently across shells
+
+The risk grows sharply when arbitrary command generation is combined with broad privileges and automatic execution.
+
+A generated predicate may appear defensive:
+
+```sh
+if [ -d target ]; then
+    rmdir target
+fi
+```
+
+However, it introduces new semantics:
+
+- The predicate may classify the object differently from the cleanup utility.
+- The target state can change between test and execution.
+- A skipped cleanup may still result in a successful shell status.
+- The branch changes failure propagation.
+- Shell-specific behavior becomes part of the remediation.
+- The registry may no longer distinguish cleanup from avoidance.
+
+A generated option may also appear harmless:
+
+```sh
+rmdir --ignore-fail-on-non-empty target
+```
+
+Yet that option suppresses a failure the contract may need to observe.
+
+A generated retry mutation may appear robust:
+
+```sh
+mkdir -p target
+```
+
+Yet it changes the original operation and weakens the forensic meaning of success.
+
+In a large-scale OS remediation system, these differences can be repeated across many nodes.
+
+A low-frequency plan defect can therefore become a fleet-level operational problem.
+
+---
+
+### Five Failure Modes of Contract-Violating Nondeterminism
+
+#### 1. Identical incidents receive different repairs
+
+The same evidence may produce direct cleanup on one node and a conditional shell program on another.
+
+The fleet no longer has one predictable recovery mapping.
+
+#### 2. Qualification loses predictive value
+
+Every invented predicate, option, branch, or retry mutation creates an unqualified execution path.
+
+Testing the contract-authorized command does not validate the newly generated program.
+
+#### 3. The executable surface expands
+
+A direct utility call becomes a shell program with additional state assumptions, operator behavior, race windows, and exit-status propagation.
+
+#### 4. Failure visibility is suppressed
+
+Options such as `--ignore-fail-on-non-empty` or mutations such as `mkdir -p` may cause apparent success without establishing the state transition required by the contract.
+
+#### 5. Registry status loses forensic precision
+
+A final success state may mean that a modified command succeeded rather than that the original command succeeded after authorized remediation.
+
+These risks become more serious when several model calls occur within one node-level recovery sequence.
+
+---
+
+### From Single-Call Variability to Iterative Drift
+
+Phase 4a.1.2 demonstrated single-call remediation-family drift.
+
+Phase 4a.1.4 can potentially convert that into iterative drift.
+
+The distinction is:
+
+```text
+Single-call drift:
+    one response leaves the authorized family
+```
+
+```text
+Iterative drift:
+    one unauthorized response changes system state,
+    which changes the next context,
+    which produces another unauthorized response
+```
+
+Iterative drift can compound because each model-generated action changes the evidence presented to the next invocation.
+
+A model may then appear to “reason” toward success while actually moving farther from the original contract.
+
+For example:
+
+```text
+Initial failure:
+    wrong package-manager syntax
+        ↓
+authorized step:
+    rewrite package manager
+        ↓
+new failure:
+    existing resource
+        ↓
+authorized step:
+    direct idempotency cleanup
+        ↓
+new failure:
+    OS-signaled repository problem
+        ↓
+authorized step:
+    bounded OS-specific remediation
+```
+
+The unsafe version would be:
+
+```text
+Initial failure
+        ↓
+model rewrites several command segments at once
+        ↓
+model adds cleanup predicates
+        ↓
+execution produces altered stderr
+        ↓
+model suppresses the new failure
+        ↓
+model changes retry semantics
+        ↓
+exit status becomes zero
+        ↓
+system incorrectly declares successful remediation
+```
+
+The loop must prohibit the second trajectory structurally rather than trusting the model not to choose it.
+
+---
+
+### Required Phase 4a.1.4 Authority Boundary
+
+The Phase 4a.1.4 loop should remain a deterministic state machine implemented in Python.
+
+The model should not own the loop.
+
+The model should not decide whether another iteration occurs.
+
+The model should not decide which remediation phase comes next.
+
+The model should not broaden the allowed command grammar after a failed attempt.
+
+The intended authority split is:
+
+```text
+Python:
+    owns iteration count
+    owns state transitions
+    owns stop conditions
+    owns action-family authorization
+    owns execution ordering
+    owns final success or failure determination
+```
+
+```text
+Contract:
+    defines legal actions per remediation phase
+    defines permitted cleanup families
+    defines retry-preservation requirements
+    defines prohibited mutations
+```
+
+```text
+LLM:
+    examines the current bounded context
+    selects one permitted transformation
+    returns structured output
+    does not control subsequent workflow
+```
+
+```text
+Execution layer:
+    enforces limited high-confidence structural guardrails
+```
+```text
+Qualified model/configuration:
+    provides the primary assurance that returned plans
+    remain inside the authorized remediation families
+```
+
+This preserves a limited feedback loop without creating an autonomous remediation agent.
+The qualified model is absolutely essential for this.
+---
+
+### Stage Monotonicity
+
+The remediation sequence should be monotonic.
+
+Once a stage has been resolved, the model should not be permitted to return to it arbitrarily.
+
+For example:
+
+```text
+rewrite pending
+    ↓
+rewrite resolved
+    ↓
+idempotency pending
+    ↓
+idempotency resolved
+    ↓
+OS-signaled remediation pending
+    ↓
+complete
+```
+
+The permitted transition graph should not allow:
+
+```text
+idempotency resolved
+    ↓
+model invents another rewrite
+    ↓
+model changes package manager again
+    ↓
+model returns to cleanup
+```
+
+Monotonic progression prevents the model from turning a bounded repair chain into exploratory troubleshooting.
+
+---
+
+### Iteration Budgets Are Necessary but Not Sufficient
+
+A hard maximum iteration count is required.
+
+However, an iteration limit alone does not make the loop safe.
+
+Three unauthorized commands are still unsafe even if the loop stops after three attempts.
+
+Safety requires both:
+
+```text
+bounded number of iterations
+```
+
+and:
+
+```text
+bounded action family within every iteration
+```
+
+The correct rule is:
+
+```text
+Reject the first out-of-family plan.
+
+Do not execute it merely because iteration budget remains.
+```
+
+The loop exists to process legitimate sequential failure layers.
+
+It does not exist to give the model repeated opportunities to invent a working command.
+
+---
+
+### Progress Must Be Contract-Defined
+
+The system must define progress structurally.
+
+Progress is not merely:
+
+```text
+stderr changed
+```
+
+or:
+
+```text
+exit status moved closer to zero
+```
+
+or:
+
+```text
+the model proposed a different command
+```
+
+Valid progress is:
+
+```text
+the currently authorized remediation layer was resolved
+without violating command-preservation rules
+```
+
+Examples include:
+
+```text
+wrong utility name corrected
+```
+
+```text
+wrong OS package manager rewritten to the authorized package manager
+```
+
+```text
+known idempotency conflict removed using the authorized direct cleanup
+```
+
+```text
+OS-signaled condition handled by its explicit contract rule
+```
+
+If an iteration does not produce contract-defined progress, the loop should terminate or escalate rather than invite unconstrained plan variation.
+
+---
+
+
+### Qualification as the Primary Command-Family Control
+
+The Phase 4a.1.4 architecture cannot depend on a complete Python semantic validator for arbitrary shell output.
+
+Earlier validator experiments demonstrated that comprehensive shell-semantic enforcement is not realistic.
+
+A validator can confirm syntax, field presence, enumerated actions, and a limited number of explicit structural restrictions. It cannot generally prove that an arbitrary generated shell program is semantically equivalent to the contract-authorized remediation.
+
+Complete semantic comparison would require reasoning about:
+
+- Shell parsing
+- Quoting and expansion
+- Command substitution
+- Pipelines and operator precedence
+- Exit-status propagation
+- Utility-specific option behavior
+- Filesystem object types
+- Symbolic links
+- Runtime state
+- Race conditions
+- OS and shell differences
+- The intended postcondition of the remediation
+- The required forensic meaning of success
+
+These are not simple string-validation problems.
+
+For example:
+
+```sh
+rmdir /tmp/example
+```
+
+and:
+
+```sh
+test ! -e /tmp/example || rmdir /tmp/example
+```
+
+cannot be treated as equivalent merely because both may remove the same directory in one assumed state.
+
+The predicate form changes:
+
+- The executable structure
+- The preconditions
+- Failure propagation
+- Behavior when the target does not exist
+- Exposure to state changes between test and cleanup
+- The forensic meaning of a successful result
+
+A Python validator capable of proving equivalence across all such cases would effectively need to reproduce shell interpretation, environmental modeling, and contract-level reasoning.
+
+That approach proved incomplete and unmaintainable during earlier validator development.
+
+The primary command-family control is therefore model qualification.
+
+The complete candidate configuration must be tested against the established regression suite:
+
+```text
+Model version
++
+API request envelope
++
+reasoning configuration
++
+token allowance
++
+contract version
++
+schema fixtures
+```
+
+The qualification requirement is not merely that most cases pass.
+
+The candidate must demonstrate stable adherence to the authorized remediation families without material first-response variability.
+
+The GPT-6.2 Sol investigation demonstrated why this requirement matters.
+
+The model passed many individual cases while intermittently producing:
+
+- Conditional cleanup programs
+- Predicate-based cleanup
+- Nonminimal failure-suppression options
+- Retry-semantic mutations
+- Multiple remediation families for identical evidence
+
+Those failures could not be made safe by adding an ever-growing collection of Python string checks.
+
+The model/configuration itself failed qualification.
+
+GPT-5.6 Sol, by contrast, demonstrated stable bounded behavior across the applicable regression evidence and was retained as the qualified implementation.
+
+The primary control sequence is therefore:
+
+```text
+Freeze the contract
+        ↓
+Qualify the complete model/configuration
+        ↓
+Repeat determinism-sensitive cases
+        ↓
+Reject material remediation-family variability
+        ↓
+Deploy only the qualified baseline
+```
+
+Runtime Python checks remain useful, but their scope is intentionally limited.
+
+They may enforce high-confidence invariants such as:
+
+- Valid JSON structure
+- Permitted action names
+- Required fields
+- Iteration limits
+- Valid state transitions
+- Node and target scope
+- Explicitly prohibited operations
+- Maximum command and output sizes
+- Prevention of model-controlled workflow transitions
+
+These checks are guardrails.
+
+They are not a complete semantic proof system.
+
+The correct architectural statement is:
+
+```text
+Qualification establishes model-level contract reliability.
+
+Runtime checks reject obvious structural violations.
+
+Neither is represented as a complete semantic validator
+for arbitrary shell programs.
+```
+
+### Phase 5 LangFuse Evaluation
+
+Phase 5 will increase validation coverage through LangFuse integration and large-scale real-environment evidence.
+
+LangFuse will support:
+
+- Prompt and response capture
+- Execution-result correlation
+- Cross-node comparison
+- Failure clustering
+- Remediation-family drift detection
+- Secondary-model review
+- Contract-adherence assessment
+- Discovery of missing regression cases
+- Faster qualification of future model candidates
+
+A secondary AI model may evaluate whether returned action plans and remediation responses align with the contract more effectively than a fixed Python string validator.
+
+However, this evaluation is post-execution analysis rather than a real-time execution gate.
+
+LangFuse does not retroactively prevent an invalid command from running.
+
+Its purpose is to improve testing velocity, reveal subtle failure patterns, and convert fleet evidence into stronger fixtures and qualification criteria.
+
+The lifecycle becomes:
+
+```text
+Qualified model executes within deterministic Python workflow
+        ↓
+Runtime evidence is captured
+        ↓
+LangFuse correlates prompts, plans, commands, and outcomes
+        ↓
+Secondary AI and human analysis identify drift or failure
+        ↓
+New evidence becomes regression coverage
+        ↓
+Future model/configuration qualification becomes stronger
+```
+
+Phase 5 therefore extends the qualification process.
+
+It does not replace qualification with post-hoc observation.
+
+The production system still depends primarily on deploying a model/configuration that has already demonstrated stable contract adherence.
+---
+
+### Least-Privilege Execution
+
+Even contract-compliant plans should execute with the minimum authority required for the remediation.
+
+The execution identity should not receive broad privilege merely because the model might need it for some future case.
+
+Authority should be scoped by:
+
+- Current node
+- Current remediation phase
+- Current target
+- Approved utility family
+- Required filesystem path
+- Required package manager
+- Required service or resource
+- Maximum execution duration
+- Maximum number of attempts
+
+When broader privilege is unavoidable, the plan should receive stronger validation or human approval.
+
+The model should never inherit broad administrative authority merely because the surrounding application has that authority.
+
+---
+
+### Environmental Isolation
+
+A test or remediation environment should be isolated according to the consequences of failure.
+
+Relevant controls may include:
+
+- Dedicated test nodes
+- Disposable instances
+- Snapshots or immutable images
+- Restricted network routing
+- Egress controls
+- Segmented management networks
+- Separate credentials
+- Scoped IAM identities
+- Read-only data where modification is unnecessary
+- Synthetic or nonproduction datasets
+- Explicit denial of unrelated services
+- Destruction and rebuild after testing
+
+The principle is:
+
+```text
+Assume the model may produce an unexpected plan.
+
+Design the environment so that the plan cannot escape
+the intended blast radius.
+```
+
+This is especially important when testing a more capable model whose output distribution has not yet been qualified.
+
+Behavioral capability should never be confused with permission to affect the surrounding environment.
+
+---
+
+### Traceability and Registry Requirements
+
+Every iteration should preserve:
+
+- Original command
+- Current command
+- Returned action
+- Returned cleanup
+- Returned retry
+- Executed cleanup
+- Executed retry
+- Exit status
+- stdout
+- stderr
+- Remediation stage
+- Iteration number
+- Rule family
+- Rejection reason for out-of-family plans
+- Final node outcome
+
+The registry must distinguish:
+
+```text
+model proposed
+```
+
+from:
+
+```text
+execution layer authorized
+```
+
+and:
+
+```text
+command actually executed
+```
+
+Without that separation, a final result cannot be reconstructed reliably.
+
+The previously proposed separation remains important:
+
+```text
+ai_commands:
+    authorized AI-generated commands that were executed
+
+stderr_classifier_events:
+    classifier and routing decisions
+
+rejected_ai_plans:
+    model plans refused by the execution boundary
+
+console or forensic logs:
+    complete stdout and stderr evidence
+```
+
+This prevents rejected model output from being confused with executed remediation.
+
+---
+
+### Human Oversight Thresholds
+
+Not every remediation requires human approval.
+
+Direct, reversible, strongly qualified operations may remain automatic.
+
+Human approval becomes appropriate when a plan involves:
+
+- Destructive deletion
+- Broad path scope
+- Permission changes
+- Service disablement
+- User or credential modification
+- Network reconfiguration
+- Package removal
+- Storage changes
+- Reboot or shutdown
+- Cross-node actions
+- Irreversible state transitions
+- A command family not previously qualified
+
+The threshold should depend on impact and reversibility rather than on whether the model expresses confidence.
+
+Model confidence is not an authorization mechanism.
+
+---
+
+### Relationship to Explicit Agent Frameworks
+
+The planned Phase 4a.1.4 loop is not intended to become a general-purpose agent.
+
+An explicit iterative agent may:
+
+```text
+generate plan
+    ↓
+select tool
+    ↓
+execute action
+    ↓
+observe result
+    ↓
+revise plan
+    ↓
+repeat until task completion
+```
+
+The bounded Phase 4a.1.4 loop should instead be:
+
+```text
+Python selects current contract phase
+    ↓
+model selects one authorized transformation
+    ↓
+existing runtime validators confirm structural plan validity,
+while the qualified model/configuration provides the primary
+command-family determinism assurance
+    ↓
+authorized command executes
+    ↓
+Python evaluates contract-defined progress
+    ↓
+Python selects the next permitted phase or stops
+```
+
+The difference is who owns the trajectory.
+
+In an open-ended agent, the model owns or heavily influences the trajectory.
+
+In bounded remediation, deterministic code owns the trajectory.
+
+The model contributes semantic interpretation inside one state transition.
+
+The critical step is: 
+" existing runtime validators confirm structural plan validity,
+while the qualified model/configuration provides the primary
+command-family determinism assurance"
+
+The separation is:
+
+Model qualification:
+    establishes whether a specific model/configuration
+    reliably follows the contract across the regression suite
+
+Python Runtime structural checks:
+    catch simple, explicit, high-confidence violations
+
+Phase 5 LangFuse evaluation:
+    performs large-scale post-test analysis and refinement
+    using real execution data and secondary AI assessment
+
+Human review:
+    resolves ambiguous failures and updates fixtures,
+    contracts, and qualification evidence
+
+
+Python runtime does not have the capability to semantically check the type of violations that this Preface Update 18 is
+Discussing in the context of the GPT-6.2-sol failures.
+The model qualification must ensure this part of the process.
+
+---
+
+### Phase 4a.1.4 Early Design Demarcations
+
+ai_gateway_service.py output validator:
+    validates response-envelope and action-plan structure
+
+AI/MCP hook:
+    handles whitespace normalization and other established checks
+
+Python Phase 4a.1.4 loop:
+    owns iteration limits and deterministic state transitions
+
+Model qualification:
+    validates command-family behavior and determinism
+
+Phase 5 LangFuse:
+    performs post-test, fleet-scale analysis and regression refinement
+
+Objectively the demarcations look like this:
+
+Structure:
+    validated at runtime by existing Python components
+
+Command semantics:
+    qualified empirically per model/configuration
+
+Workflow progression:
+    controlled deterministically by Python
+
+Subtle drift:
+    detected later through Phase 5 evidence analysis
+
+
+---
+
+### Phase 4a.1.4 Early Loop Design Ideas
+
+Programmatically:
+
+heuristic detects failure
+        ↓
+_invoke_ai_hook returns a plan
+        ↓
+cleanup/retry executes
+        ↓
+retry still fails with a new failure layer
+        ↓
+failed retry command and evidence feed another
+bounded _invoke_ai_hook invocation potentially from each heuristic block or from a shared post-execution block
+        ↓
+accumulated tags and AI metadata remain intact
+
+Semantically:
+
+Every iteration operates on the latest failed retry command.
+
+Previously accumulated tags are not replaced.
+
+ai_commands remains cumulative.
+
+ai_failed_command represents the terminal failed command.
+
+The registry is written only for final node success or failure.
+
+Python owns the loop count and stop condition.
+
+The model does not choose whether another iteration occurs.
+
+Exhausting the loop produces install_failed.
+
+
+ 
+### Why GPT-6.2 Was Incompatible with the Planned Loop
+
+GPT-6.2’s qualification behavior indicated that it would be unsafe to place inside Phase 4a.1.4 without strong external enforcement.
+
+The model repeatedly attempted to:
+
+- Expand direct cleanup into conditional programs
+- Add predicates
+- Add failure-suppression options
+- Generalize beyond the supplied evidence
+- Change retry semantics
+- Select among several unauthorized remediation families
+
+In a single-call test, those behaviors caused qualification failure.
+
+Inside a loop, the same behaviors could influence subsequent execution evidence and compound across iterations.
+
+The concern is not that GPT-6.2 possessed an independent goal.
+
+The concern is that its output policy assigned too much probability to intervention-expanding plans.
+
+When connected to an execution loop, that variability becomes operational authority unless the surrounding code blocks it.
+
+GPT-5.6’s narrower output distribution was therefore not merely more deterministic.
+
+It was more compatible with the planned authority boundary.
+
+---
+
+
+### Capability Allocation Versus Capability Suppression
+
+The objective is not to eliminate model capability.
+
+The objective is to allocate capability appropriately.
+
+A capable model may still be useful for:
+
+- Interpreting difficult stderr evidence
+- Distinguishing overlapping failure classes
+- Mapping OS-specific terminology
+- Preserving complex operator structure
+- Selecting among explicit contract rules
+- Explaining why a plan was rejected
+- Escalating genuinely ambiguous cases
+
+The model should not be authorized to use every capability it possesses during every remediation stage.
+
+This is analogous to least privilege:
+
+```text
+Possession of capability
+does not imply
+authorization to exercise capability
+```
+
+A model can reason broadly while being permitted to act narrowly.
+
+That is the correct relationship for OS remediation at scale.
+
+---
+
+### Final Capability-Allocation Rule
+
+The final rule is:
+
+```text
+The model may reason over a broad space.
+
+The contract exposes a narrow decision space.
+
+The execution layer exposes a narrower action space.
+
+Python owns all iteration and workflow state.
+
+No model output expands its own future authority.
+```
+
+This prevents a bounded multi-pass remediation loop from becoming an open-ended autonomous agent.
+
+---
+
+### Conclusion
+
+Phase 4a.1.4 requires iteration because some failures contain sequential remediation layers.
+
+Iteration does not require surrendering workflow ownership to the model.
+
+The safe architecture is:
+
+```text
+bounded semantic reasoning
++
+deterministic state transitions
++
+model qualification for command-family determinism
++
+least-privilege execution
++
+strict iteration budgets
++
+contract-defined progress
++
+complete traceability
+```
+
+The unsafe architecture is:
+
+```text
+arbitrary model-generated commands
++
+automatic execution
++
+broad privileges
++
+repeated observation and replanning
++
+success defined only by eventual exit status zero
+```
+
+The capability-allocation problem explains why a model can be highly capable and still be unsuitable for automated OS remediation.
+
+The central question is not:
+
+```text
+What can the model do?
+```
+
+The central question is:
+
+```text
+What is the model authorized to decide,
+and what will the execution layer permit?
+```
+
+For this project, the answer must remain narrow.
+
+Phase 4a.1.4 should support multiple bounded remediation stages.
+
+It should never become a loop in which the model keeps trying different commands until something appears to work.
+
+
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
+
+---
+---
+
+
+
 
 <a name="prefaceupdate17"></a>
 
