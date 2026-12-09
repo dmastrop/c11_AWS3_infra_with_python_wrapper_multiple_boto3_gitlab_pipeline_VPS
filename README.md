@@ -175,6 +175,7 @@ artifact logs per pipeline)
 - POSIX precedence with multi-segment rewrite + idempotency + os-signaled remedation on macos-brew and all linux OSes.
 - `gpt-6.2-sol` qualification testing and `ai_gateway_service.py` output-validator redesign for GPT-6.2 Sol
 - LLM contract schema mutator using python + LLM to expand test case variability
+- Phase 4a.1.4 Design Docs for Iterative OS Remediation with Multiple Calls to the LLM
 - LangFuse integration for expanded regression testing capability, to assist in LLM Contract Engineering refinement (especially with very high node scaling during real-life testing) (Phase5)
 - Continued in README_PART2.md
 
