@@ -681,7 +681,9 @@ Qualified model/configuration:
 ```
 
 This preserves a limited feedback loop without creating an autonomous remediation agent.
+
 The qualified model is absolutely essential for this.
+
 ---
 
 ### Stage Monotonicity
@@ -987,6 +989,9 @@ Phase 5 therefore extends the qualification process.
 It does not replace qualification with post-hoc observation.
 
 The production system still depends primarily on deploying a model/configuration that has already demonstrated stable contract adherence.
+
+
+
 ---
 
 ### Least-Privilege Execution
@@ -1247,6 +1252,7 @@ Subtle drift:
 
 Programmatically:
 
+```
 heuristic detects failure
         ↓
 _invoke_ai_hook returns a plan
@@ -1259,6 +1265,9 @@ failed retry command and evidence feed another
 bounded _invoke_ai_hook invocation potentially from each heuristic block or from a shared post-execution block
         ↓
 accumulated tags and AI metadata remain intact
+
+```
+
 
 Semantically:
 
