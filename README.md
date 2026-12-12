@@ -21,6 +21,44 @@ The preferred source should be to use the gitlab link above.
 
 
 
+---
+---
+
+
+## CONTINUED IN README_PART2.md
+
+The current README (see above) documents project evolution through:
+
+- Phases 1 through 4a.1
+- Phase 4a.1.2 Contract Engineering
+
+**The Preface updates for the  architectural design docs and LLM model case studies  are in the next section below.**
+
+The next major development phases continue in:
+
+➡️ <b>Continue to <a href="https://gitlab.com/dmastrop/c11_AWS3_infra_with_python_wrapper_multiple_boto3_gitlab_pipeline_VPS/-/blob/main/README_PART2.md?expanded=true&ref_type=heads&viewer=rich" target="_blank" rel="noopener noreferrer">README_PART2.md</a></b>
+
+
+README_PART2.md contains:
+
+- Phase 4a.1.2 (conclusion) Stress testing the contract rules with the automated framwork schema mutator
+- Phase 4a.1.3 OS Discovery Architecture and module2f/ai-mcp-hook integration testing with AWS
+- Phase 4a.1.4 Heuristic + AI Hybrid Routing Engine integration into module2f
+- Phase 4a.2 AI/MCP Integration into module2 (tentative)
+- Phase 4a.2.2 Intent → Plan → Commands Pipeline
+- Phase 4b Machine Learning Lifecycle
+- Phase 5 Autonomous Contract Evolution (LangFuse integration)
+- Future architecture updates and validation results
+
+
+---
+---
+
+
+
+
+
+
 
 ## Current and latest development work
 
@@ -277,38 +315,7 @@ The Preface updates always sit at the top of all the other updates because they 
 
 ---
 
-## CONTINUED IN README_PART2.md
 
-The current README (see above) documents project evolution through:
-
-- Phases 1 through 4a.1
-- Phase 4a.1.2 Contract Engineering
-
-**The Preface updates for the  architectural design docs and LLM model case studies  are in the next section below.**
-
-The next major development phases continue in:
-
-➡️ <b>Continue to <a href="https://gitlab.com/dmastrop/c11_AWS3_infra_with_python_wrapper_multiple_boto3_gitlab_pipeline_VPS/-/blob/main/README_PART2.md?expanded=true&ref_type=heads&viewer=rich" target="_blank" rel="noopener noreferrer">README_PART2.md</a></b>
-
-
-README_PART2.md contains:
-
-- Phase 4a.1.2 (conclusion) Stress testing the contract rules with the automated framwork schema mutator
-- Phase 4a.1.3 OS Discovery Architecture and module2f/ai-mcp-hook integration testing with AWS
-- Phase 4a.1.4 Heuristic + AI Hybrid Routing Engine integration into module2f
-- Phase 4a.2 AI/MCP Integration into module2 (tentative)
-- Phase 4a.2.2 Intent → Plan → Commands Pipeline
-- Phase 4b Machine Learning Lifecycle
-- Phase 5 Autonomous Contract Evolution (LangFuse integration)
-- Future architecture updates and validation results
-
----
-
-<br>
-
-
-
-<br>
 
 ## Preface Updates: High Level Architectural & Design Docs, and LLM Model Case Studies
 
@@ -347,7 +354,6 @@ README_PART2.md contains:
 
 
 
-<br>
 
 ---
 
@@ -376,7 +382,6 @@ README_PART2.md contains:
 
 ---
 
-<br>
 
 
 ---
