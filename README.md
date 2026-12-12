@@ -32,7 +32,6 @@ The current README (see above) documents project evolution through:
 - Phases 1 through 4a.1
 - Phase 4a.1.2 Contract Engineering
 
-**The Preface updates for the  architectural design docs and LLM model case studies  are in the next section below.**
 
 The next major development phases continue in:
 
