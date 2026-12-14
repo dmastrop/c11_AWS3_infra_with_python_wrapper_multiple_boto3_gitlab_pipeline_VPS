@@ -128,7 +128,7 @@
     {
       "command": "mkdir /tmp/ubuntu_idem1",
       "stdout": "",
-      "stderr": "mkdir: directory exists",
+      "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem1': File exists",
       "exit_status": 1,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-011",
@@ -139,7 +139,7 @@
     {
       "command": "ln -s /tmp/source3 /tmp/ubuntu_idem3",
       "stdout": "",
-      "stderr": "ln: file exists",
+      "stderr": "ln: failed to create symbolic link '/tmp/ubuntu_idem3': File exists",
       "exit_status": 1,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-012",
@@ -150,7 +150,7 @@
     {
       "command": "rmdir /tmp/ubuntu_idem4",
       "stdout": "",
-      "stderr": "rmdir: not removed",
+      "stderr": "rmdir: failed to remove '/tmp/ubuntu_idem4': Directory not empty",
       "exit_status": 1,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-013",
@@ -161,8 +161,8 @@
     {
       "command": "mkdir /tmp/ubuntu_idem6 ; touch /tmp/ubuntu_idem6",
       "stdout": "",
-      "stderr": "touch: file exists",
-      "exit_status": 1,
+      "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem6': File exists",
+      "exit_status": 0,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-014",
       "ip": "10.0.42.6",
@@ -170,9 +170,9 @@
       "history": []
     },
     {
-      "command": "touch /tmp/ubuntu_idem8 || ln -s /tmp/ubuntu_idem8 /tmp/ubuntu_idem8",
+      "command": "mkdir /tmp/ubuntu_idem8 || ln -s /tmp/ubuntu_idem8 /tmp/ubuntu_idem8",
       "stdout": "",
-      "stderr": "touch: file exists",
+      "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem8': File exists\nln: failed to create symbolic link '/tmp/ubuntu_idem8': File exists",
       "exit_status": 1,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-015",
@@ -183,7 +183,7 @@
     {
       "command": "mkdir /tmp/ubuntu_idem9 | grep foo",
       "stdout": "",
-      "stderr": "mkdir: directory exists",
+      "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem9': File exists",
       "exit_status": 1,
       "attempt": 1,
       "instance_id": "ubuntu-mut-seed-016",
