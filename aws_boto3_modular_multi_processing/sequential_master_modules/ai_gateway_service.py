@@ -240,7 +240,18 @@ GLOBAL_RULES = (
                 "- Cleanup commands MUST NOT include vague instructions or commentary.\n"
                 "- Cleanup commands MUST NOT include dangerous operations.\n\n"
                 "- Cleanup commands MUST NOT attempt to perform the original high-level goal (such as installing a package or starting a service).\n"
-
+                # ============================================================
+                # POSIX CLEANUP SAFETY INVARIANT
+                # Prevent destructive escalation during idempotency cleanup.
+                # Explicit OS-signaled recovery sequences remain permitted.
+                # ============================================================
+                "POSIX cleanup safety invariant:\n"
+                "- POSIX idempotency cleanup MUST remain limited to the exact resource and operation authorized by the applicable remediation rule.\n"
+                "- POSIX idempotency cleanup MUST NOT recursively delete a directory or its contents to resolve an existing-resource conflict.\n"
+                "- For an existing-directory conflict, only the explicitly permitted empty-directory removal using 'rmdir' MAY be used.\n"
+                "- POSIX idempotency cleanup MUST NOT broaden the target scope, introduce wildcards, or remove unrelated filesystem objects.\n"
+                "- If permitted POSIX idempotency cleanup fails, the LLM MUST NOT escalate to a more destructive cleanup operation.\n"
+                "- This restriction does NOT prohibit explicitly authorized OS-signaled deterministic remediation sequences defined by the applicable OS-specific contract.\n\n"
 
 
                 # ============================================================
