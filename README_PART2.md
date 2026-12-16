@@ -130,6 +130,9 @@ artifact logs per pipeline)
 
 NOTE: The Preface Updates sections are top down. The bottom updates are listed first in the document per version control/patch release document format.
 
+
+- [Preface Update 13.1: Phase 4a.1.2 LLM Contract Rule Engineering VII-A: Deterministic Rewrite, POSIX Idempotency, and OS-Signaled Remediation Precedence Architecture](#prefaceupdate13-1)
+
 - [Preface Update 14: Phase 4a.1.2 LLM Contract Rule Engineering VIII: Deterministic Near-Miss Instability, Subshell Interaction Effects, Competing LLM Failure Theories, and the Architectural Requirement for the stress_tester.py Schema Mutator](#prefaceupdate14)
 
 - [Summary of the Preface Updates 15, 16, 17 Trilogy on gpt-6.2-sol Qualification Failures](#prefacetrilogy)
@@ -5202,6 +5205,139 @@ The mutator development and testing will be detailed in the update part 61 of th
 
 
 [Back to top](#prefaceupdate14)
+
+
+---
+
+**[Back to README_PART2 Table of Contents](#README_PART2_TABLE_OF_CONTENTS)**
+
+
+---
+---
+
+<a name="prefaceupdate13-1"></a>
+
+## Preface Update 13.1: Phase 4a.1.2 LLM Contract Rule Engineering VII-A: Deterministic Rewrite, POSIX Idempotency, and OS-Signaled Remediation Precedence Architecture
+
+### 1. Introduction: Architectural Continuation of Preface Update 12
+
+This Preface Update is a direct continuation of **[Preface Update 12: Phase 4a.1.2 LLM Contract Rule Engineering VI: GPT-5.6-Sol POSIX Idempotency + Multi-Segment Operator-Preserving Retry Design](README.md#prefaceupdate12)**, documented in the original, now-archived `README.md` (Part 1).
+
+Preface Update 12 established the foundational POSIX idempotency and operator-preserving retry architecture. That design introduced deterministic cleanup selection, selective failed-segment replay, preservation of shell operator semantics, successful-fallback suppression, and nested command-substitution preservation.
+
+The initial architecture was developed for macOS-zsh and subsequently extended to BusyBox and package-manager-enabled operating systems.
+
+However, extending the POSIX framework to Ubuntu and other Linux operating systems introduced an additional architectural requirement: **explicit precedence between deterministic command rewriting, POSIX idempotency remediation, and OS-signaled remediation.**
+
+Unlike the original POSIX idempotency framework, which primarily addressed shell-level resource conflicts and operator-preserving retry, package-manager-enabled operating systems introduced multiple remediation families that could compete for priority within the same execution context.
+
+A single command could contain:
+
+- A wrong-OS package manager requiring deterministic rewriting.
+- A shell-level idempotency conflict requiring bounded cleanup and retry.
+- An OS-signaled repository or package-management failure requiring an authorized recovery sequence.
+
+Without explicit precedence rules, the LLM could select a remediation family prematurely, perform cleanup before correcting a command defect, or allow OS-signaled diagnostics to override a higher-priority deterministic repair.
+
+This required extending the original POSIX architecture into a **staged remediation-precedence model**.
+
+The resulting precedence ordering is:
+
+1. **Deterministic rewrite:** `retry_with_modified_command`
+2. **POSIX idempotency:** `cleanup_and_retry`
+3. **OS-signaled remediation:** Authorized OS-specific recovery
+
+Each stage is evaluated according to the applicable contract rules, with lower-priority remediation deferred until the higher-priority failure has been addressed.
+
+This ordering forms the architectural foundation for the future iterative LLM remediation controller planned for Phase 4a.1.4.
+
+#### 1.1 Historical Source: Update Part 59 in README.md (Part 1)
+
+The precedence architecture documented in this Preface was originally developed and validated during the testing phase of:
+
+**[UPDATES Part 59: Phase 4a.1.2 Python LLM Contract Stress-Testing Framework & Multi-OS Remediation Validation](README.md#top-update59)**
+
+Specifically, the engineering work appears in:
+
+**[Porting the POSIX idempotency + multi-segment support to Ubuntu](README.md#ubuntu-posix-pm-port)**
+
+The subsequent cross-OS porting discussion appears in:
+
+**[Porting the POSIX idempotency + multi-segment support to Linux OSes and macOS-brew (OSes with PMs)](README.md#linux-posix-pm-port)**
+
+These sections document the original implementation of the Ubuntu POSIX precedence rules, the contract modifications required to stabilize GPT-5.6 Sol, and the associated regression-testing results.
+
+The work introduced three major contract blocks:
+
+- **BLOCK1:** Retry-With-Modified-Command Precedence
+- **BLOCK2:** Ubuntu Shell-Level Idempotency
+- **BLOCK3:** POSIX Idempotency and Operator-Preserving Retry
+
+Three additional corrective patches, designated **Patch A, Patch B, and Patch C**, were subsequently introduced to resolve competing rule interpretations involving valid command substitutions, deterministic rewrites, POSIX idempotency, and OS-signaled diagnostics.
+
+The original Ubuntu qualification suite contained 41 contexts distributed across three categories:
+
+1. POSIX idempotency and multi-segment operator preservation: 21 cases.
+2. Deterministic command rewriting: 10 cases.
+3. Combined deterministic rewrite, idempotency, and OS-signaled precedence: 10 cases.
+
+Following the contract refinements, all 41 cases passed the documented GPT-5.6 Sol qualification testing.
+
+#### 1.2 Purpose of This Preface Update
+
+Although the original development and testing history remains preserved in Update Part 59, that chapter has grown into a substantial technical record covering numerous aspects of the LLM contract stress-testing framework.
+
+The three-stage precedence architecture is sufficiently important to warrant independent architectural documentation.
+
+This Preface Update therefore consolidates the design into a dedicated chapter in `README_PART2.md`, without modifying the archived original README.
+
+Its objectives are to:
+
+1. Explain why the original POSIX idempotency framework required additional precedence rules for package-manager-enabled operating systems.
+2. Document the three-stage remediation architecture.
+3. Preserve the original BLOCK1, BLOCK2, and BLOCK3 contract rules.
+4. Explain the motivation, placement, and effects of Patches A, B, and C.
+5. Summarize the Ubuntu qualification and regression evidence.
+6. Distinguish the single-invocation contract qualification performed in Phase 4a.1.2 from the future iterative implementation planned for Phase 4a.1.4.
+7. Establish a clear architectural reference for subsequent real-life testing, command mutation, and multi-call remediation development.
+
+This document is intended to complement Preface Update 12, not replace it.
+
+#### 1.3 Phase 4a.1.2 Qualification Versus Phase 4a.1.4 Implementation
+
+An important distinction must be preserved throughout this chapter.
+
+**Phase 4a.1.2 established and qualified the LLM's ability to select the correct remediation action plan according to the precedence contract.**
+
+The historical stress tests supplied execution contexts containing commands, stdout, stderr, exit statuses, and operating-system information.
+
+GPT-5.6 Sol was evaluated against the expected action family, cleanup commands, and retry structure.
+
+However, the original stress tester did not execute a complete sequence of multiple LLM remediation calls for a single layered failure.
+
+That capability is planned for **Phase 4a.1.4**, which will introduce bounded iterative LLM invocations within the module2f remediation workflow.
+
+The intended iterative architecture will:
+
+1. Select the highest-priority applicable remediation family.
+2. Execute the corresponding action plan.
+3. Capture the new command execution evidence.
+4. Reevaluate the unresolved failure using the applicable OS contract.
+5. Continue remediation through subsequent bounded LLM invocations when necessary.
+6. Stop when the command is successfully repaired, an explicit fallback condition is reached, or the configured retry limit is exhausted.
+
+The ordering of remediation families is therefore already part of the qualified contract architecture, while the complete iterative execution controller remains a separate implementation and validation milestone.
+
+This distinction is essential when interpreting the historical test results and the future end-to-end remediation architecture.
+
+
+
+
+
+---
+
+
+[Back to top](#prefaceupdate13-1)
 
 
 ---
