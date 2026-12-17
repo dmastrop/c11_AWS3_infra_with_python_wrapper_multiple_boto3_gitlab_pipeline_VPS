@@ -7046,6 +7046,13 @@ An OS-signaled recovery operation may become applicable only after those earlier
 
 The architecture therefore allocates remediation responsibility across successive bounded decisions rather than delegating unrestricted control to the LLM.
 
+Preface Update 18: Phase 4a.1.4 The Capability-Allocation Problem in Iterative OS Remediation with Multiple Calls to the LLM delves into 
+details about the capability-allocatino proble in interative OS Remediation, and will form the conceptual design framework for the python
+code implemenation in module2f.
+
+
+
+
 #### 12.4 Cleanup-and-Retry Execution Semantics
 
 The existing module2f `cleanup_and_retry` implementation distinguishes between cleanup execution and retry execution.
