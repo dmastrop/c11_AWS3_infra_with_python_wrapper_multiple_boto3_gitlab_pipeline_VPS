@@ -5330,6 +5330,1209 @@ The ordering of remediation families is therefore already part of the qualified 
 
 This distinction is essential when interpreting the historical test results and the future end-to-end remediation architecture.
 
+---
+
+### 2. Architectural Motivation: Why Package-Manager-Enabled Operating Systems Required Explicit Remediation Precedence
+
+The original POSIX idempotency and operator-preserving retry architecture, documented in Preface Update 12, established deterministic remediation behavior for shell-level resource conflicts across multi-segment command structures.
+
+That architecture addressed three fundamental problems:
+
+1. Identifying idempotent versus non-idempotent failures.
+2. Selecting minimal, resource-specific cleanup operations.
+3. Preserving POSIX shell operator semantics during retry execution.
+
+However, extending this architecture from macOS-zsh and BusyBox to Ubuntu introduced additional complexity.
+
+Unlike the original POSIX environments, Ubuntu supports a native package manager and multiple forms of OS-signaled remediation.
+
+Consequently, the Ubuntu contract must distinguish between three separate remediation families that can appear within the same execution context.
+
+Although the full three-stage precedence architecture was developed for package-manager-enabled operating systems, the underlying deterministic rewrite precedence concept also applies to macOS-zsh and BusyBox. Both platforms support recognized utility near-miss corrections despite lacking conventional package managers. A modified version of BLOCK1 was therefore incorporated into their domain primitives to ensure that deterministic rewrites take precedence over POSIX idempotency. Following this addition, the original BusyBox 21-case POSIX regression suite and three additional near-miss rewrite cases passed. Ubuntu extended the same precedence concept to include wrong-OS package-manager rewriting and explicit OS-signaled remediation ordering.
+
+
+
+#### 2.1 Deterministic Command Rewriting
+
+Deterministic rewriting addresses command defects for which the applicable operating-system contract defines a directly implied correction.
+
+Examples include:
+
+- Wrong-OS package managers, such as `yum`, `dnf`, or `apk` on Ubuntu.
+- Utility near-misses, such as `mdir` instead of `mkdir`.
+- Utility spelling errors, such as `tuch` instead of `touch`.
+- Other explicitly authorized deterministic command corrections.
+
+These failures are handled through the `retry_with_modified_command` action.
+
+The purpose is to correct the command while preserving the original user intent and shell operator structure.
+
+The LLM is not authorized to perform arbitrary Bash command rewriting. Corrections must be supported by the applicable deterministic rewrite rules.
+
+#### 2.2 POSIX Shell-Level Idempotency
+
+POSIX idempotency remediation addresses recognized resource conflicts involving utilities such as:
+
+- `mkdir`
+- `touch`
+- `ln -s`
+
+The applicable contract determines whether cleanup is permitted and which cleanup primitive may be used.
+
+For example:
+
+- Existing-directory conflicts may permit `rmdir` against the exact target.
+- Existing-file or symbolic-link conflicts may permit a narrowly scoped `rm -f` operation.
+- Non-remediable conditions require fallback rather than speculative cleanup.
+
+The `cleanup_and_retry` action performs the permitted cleanup and retries the appropriate failed command segments.
+
+The retry must preserve the operator-specific semantics established in Preface Update 12.
+
+In particular, successful segments must not be unnecessarily replayed, while skipped segments may need to remain in the retry expression when required by the original operator structure.
+
+#### 2.3 OS-Signaled Remediation
+
+OS-signaled remediation is a separate failure family in which the operating system or package manager provides recognizable diagnostic evidence requiring a specific recovery operation.
+
+Examples include:
+
+- Repository metadata failures.
+- DNS resolution failures.
+- Repository download failures.
+- `Hash Sum mismatch`.
+- Interrupted package-manager operations.
+
+Unlike deterministic command rewriting, OS-signaled remediation does not necessarily modify the original command.
+
+Instead, it may require an explicitly authorized recovery sequence before the original operation can succeed.
+
+Some OS-signaled recovery procedures involve narrowly scoped filesystem cleanup that would not be permitted under ordinary POSIX idempotency rules.
+
+Therefore, OS-signaled remediation must remain distinct from POSIX cleanup, with its own authorization and safety constraints.
+
+#### 2.4 The Competing Remediation-Family Problem
+
+The difficulty arises when a single command context contains evidence associated with multiple remediation families.
+
+Consider a command containing:
+
+- A wrong package manager.
+- A POSIX idempotency conflict.
+- A repository failure diagnostic.
+
+Without explicit precedence rules, the LLM may select whichever failure signal appears most salient.
+
+For example, a repository-related stderr message might cause the model to select OS-signaled remediation even though a deterministic command rewrite must occur first.
+
+Alternatively, an idempotency signal might cause the model to generate cleanup commands before correcting a wrong-OS package manager.
+
+Both responses would violate the intended remediation ordering.
+
+The problem is therefore not merely identifying which errors are present.
+
+**The LLM must determine which remediation family is authorized to execute first, while deferring all lower-priority remediation families.**
+
+This requirement led to the introduction of the Retry-With-Modified-Command Precedence block, followed by additional contract refinements that established the complete three-stage precedence architecture.
+
+---
+
+### 3. Three-Stage Remediation Precedence Architecture
+
+The Ubuntu POSIX refactor introduced an explicit ordering between deterministic rewriting, shell-level idempotency, and OS-signaled remediation.
+
+The precedence ordering is:
+
+**Stage 1: Deterministic Rewrite**
+
+`retry_with_modified_command`
+
+**Stage 2: POSIX Idempotency**
+
+`cleanup_and_retry`
+
+**Stage 3: OS-Signaled Remediation**
+
+Applicable OS-specific recovery action plan.
+
+This ordering establishes which remediation family takes priority when multiple failure indicators are present.
+
+It does not require every command to pass through all three stages.
+
+Only applicable and unresolved failure conditions are considered.
+
+#### 3.1 Stage 1: Deterministic Rewrite Takes Precedence
+
+If a command contains a deterministic rewrite candidate, the LLM must first return `retry_with_modified_command`.
+
+This applies even when the execution context also contains POSIX idempotency or OS-signaled remediation indicators.
+
+For example, consider:
+
+```bash
+yum install nginx && mkdir /tmp/test
+```
+
+On Ubuntu, `yum` is a wrong-OS package manager.
+
+The correct first action plan is:
+
+```json
+{
+  "action": "retry_with_modified_command",
+  "modified_command": "apt-get install -y nginx && mkdir /tmp/test"
+}
+```
+
+The deterministic rewrite corrects the package manager while preserving the original `&&` operator and the downstream `mkdir` segment.
+
+The LLM must not prematurely perform idempotency cleanup against `/tmp/test`.
+
+It must also not attempt repository remediation merely because the original context contains repository-related stderr.
+
+Those failure families are deferred.
+
+#### 3.2 Stage 2: POSIX Idempotency After Deterministic Rewriting
+
+After the corrected command has been executed, a subsequent LLM invocation may encounter an idempotency failure.
+
+For example, suppose the corrected package installation succeeds, but the directory already exists.
+
+The execution context may contain:
+
+```text
+mkdir: cannot create directory '/tmp/test': File exists
+```
+
+The applicable POSIX idempotency rules then determine the cleanup and retry plan.
+
+For an authorized existing-directory conflict, the expected action is:
+
+```json
+{
+  "action": "cleanup_and_retry",
+  "cleanup": [
+    "rmdir /tmp/test"
+  ],
+  "retry": "mkdir /tmp/test"
+}
+```
+
+The earlier successful package installation is not replayed unnecessarily.
+
+The original `&&` chain has already advanced through the package-installation segment.
+
+The POSIX retry rules therefore select the failed `mkdir` segment for remediation.
+
+The cleanup remains bounded to the exact target.
+
+If the directory is nonempty, `rmdir` fails without recursively deleting its contents.
+
+The module2f cleanup-and-retry implementation treats cleanup as best effort and proceeds to the retry. If the unresolved conflict causes the retry to fail, the hook reports failure rather than escalating to destructive cleanup.
+
+This preserves the intended safety boundary.
+
+#### 3.3 Stage 3: OS-Signaled Remediation
+
+OS-signaled remediation is evaluated after deterministic rewrites and applicable POSIX idempotency remediation have been addressed.
+
+For example, if a subsequent execution produces an actionable package-manager diagnostic such as:
+
+```text
+Hash Sum mismatch
+```
+
+the LLM evaluates the relevant Ubuntu OS-signaled remediation rules.
+
+Any resulting recovery plan must remain within the explicitly authorized Ubuntu contract.
+
+The LLM must not invent unrelated repository-repair operations or broaden the cleanup scope beyond what the operating-system contract permits.
+
+The important distinction is that OS-signaled remediation is not discarded.
+
+**It is deferred until the higher-priority remediation families no longer govern the current execution context.**
+
+#### 3.4 Why Separate LLM Invocations Are Necessary
+
+The precedence architecture deliberately avoids combining all possible remediation operations into one speculative action plan.
+
+Instead, the intended sequence is:
+
+1. Identify the highest-priority applicable failure family.
+2. Return the corresponding bounded action plan.
+3. Execute the plan.
+4. Capture fresh stdout, stderr, and exit status.
+5. Reevaluate the command using the new execution evidence.
+6. Select another remediation family only when necessary and authorized.
+
+This staged approach prevents the LLM from assuming that errors observed before a deterministic rewrite will necessarily remain after that rewrite.
+
+A command correction may eliminate the original failure entirely.
+
+Likewise, a successful idempotency cleanup and retry may eliminate the need for further remediation.
+
+Each subsequent decision must therefore be based on the actual execution state rather than an assumption that every originally observed failure remains unresolved.
+
+#### 3.5 Relationship to Phase 4a.1.2 and Phase 4a.1.4
+
+The precedence architecture was developed and qualified during Phase 4a.1.2.
+
+The original Ubuntu 41-case stress-testing suite verified whether GPT-5.6 Sol selected the correct action family when presented with deterministic rewrite, idempotency, and OS-signaled evidence in different combinations.
+
+However, those tests evaluated individual LLM action plans.
+
+They did not execute the complete three-stage recovery sequence through multiple LLM invocations.
+
+That iterative capability is planned for Phase 4a.1.4.
+
+The future module2f control flow will use bounded repeated LLM calls, fresh execution evidence, and explicit retry limits to implement the precedence architecture end to end.
+
+The distinction is important:
+
+**Phase 4a.1.2 validates the LLM's contract-driven action selection.**
+
+**Phase 4a.1.4 implements and validates the iterative execution of successive action plans.**
+
+Together, these phases establish the intended progression from deterministic contract adherence to bounded, multi-stage operating-system remediation.
+
+---
+
+### 4. BLOCK1: Retry-With-Modified-Command Precedence
+
+BLOCK1 establishes the highest-priority remediation family in the Ubuntu POSIX precedence architecture.
+
+Its purpose is to ensure that deterministic command corrections occur before shell-level idempotency cleanup or OS-signaled remediation.
+
+This requirement applies whenever the execution context contains an explicitly recognized deterministic rewrite candidate, including wrong-OS package managers, utility near-misses, and directly implied command corrections.
+
+The LLM must first return the `retry_with_modified_command` action plan, preserving the original command structure while applying only the authorized correction.
+
+The presence of idempotency or OS-signaled stderr evidence must not cause the LLM to bypass this precedence.
+
+#### 4.1 Ubuntu Canonical BLOCK1 Contract Rules
+
+The following is the original Ubuntu BLOCK1 implementation from `UBUNTU_RULES` in `ai_gateway_service.py`, documented during Update Part 59.
+
+```python
+                # ============================================================
+                # Retry-With-Modified-Command Precedence
+                # (wrong package managers, near-misses,
+                # utility typos, and other deterministic rewrites) (POSIX refactor BLOCK1)
+                # ============================================================
+                "- Any deterministic rewrite that results in a\n"
+                "  'retry_with_modified_command' action takes\n"
+                "  precedence over shell-level idempotency\n"
+                "  remediation.\n"
+                "- Deterministic rewrites that qualify for\n"
+                "  'retry_with_modified_command' include,\n"
+                "  but are not limited to:\n"
+                "      * wrong-OS package-manager rewrites\n"
+                "      * command near-miss corrections\n"
+                "      * utility typo corrections\n"
+                "      * other directly implied command repairs\n"
+                "- When both a deterministic rewrite candidate\n"
+                "  and an idempotency condition are present,\n"
+                "  the LLM MUST first return\n"
+                "  'retry_with_modified_command'.\n"
+                "- POSIX idempotency remediation applies only\n"
+                "  after the rewritten command has been executed\n"
+                "  on a subsequent LLM invocation.\n"
+                "- The presence of shell-level idempotency\n"
+                "  indicators MUST NOT prevent a required\n"
+                "  deterministic rewrite from occurring first.\n"
+                "- This precedence applies equally to\n"
+                "  single-segment commands and POSIX\n"
+                "  multi-segment constructs including:\n"
+                "      * pipelines (|)\n"
+                "      * logical AND chains (&&)\n"
+                "      * logical OR chains (||)\n"
+                "      * semicolon chains (;)\n"
+                "      * subshells ($(...))\n"
+                "- OS-signaled remediation MUST NOT be applied\n"
+                "  while a deterministic rewrite candidate\n"
+                "  remains unresolved.\n"
+                "- OS-signaled remediation is evaluated only\n"
+                "  after deterministic rewrites have been\n"
+                "  processed on prior LLM invocations and\n"
+                "  after POSIX idempotency remediation has\n"
+                "  been evaluated.\n"
+```
+
+#### 4.2 Architectural Significance
+
+BLOCK1 establishes a strict ordering between deterministic command repair and subsequent remediation families.
+
+For example, a command containing an unsupported Ubuntu package manager and an existing-directory conflict must first receive the package-manager rewrite.
+
+The LLM must not prematurely return `cleanup_and_retry` merely because an idempotency diagnostic is also present.
+
+Likewise, repository or network diagnostics must not cause OS-signaled remediation to execute while an authorized deterministic rewrite remains unresolved.
+
+This is particularly important for multi-segment commands.
+
+The original operator structure must be preserved during deterministic rewriting, including:
+
+- Pipelines (`|`)
+- Logical AND chains (`&&`)
+- Logical OR chains (`||`)
+- Semicolon chains (`;`)
+- Command substitutions (`$(...)`)
+
+The rewrite may correct a specific command token or package-manager invocation, but it must not restructure unrelated segments.
+
+BLOCK1 therefore establishes both **remediation-family precedence** and **structural preservation requirements**.
+
+#### 4.3 Relationship to Subsequent LLM Invocations
+
+The deterministic rewrite is the first remediation stage when an applicable rewrite candidate exists.
+
+The corrected command must be executed before lower-priority remediation is evaluated.
+
+If the corrected execution subsequently produces an idempotency failure, the next LLM invocation may select `cleanup_and_retry`.
+
+If later execution evidence identifies an actionable OS-signaled failure, the applicable Ubuntu recovery rules may then be evaluated.
+
+This staged architecture prevents the LLM from combining unrelated remediation families into a single speculative action plan.
+
+During Phase 4a.1.2, the stress tester qualified the selection of the correct first action plan.
+
+The complete iterative execution of multiple remediation stages remains part of the Phase 4a.1.4 implementation.
+
+
+
+---
+
+### 5. BLOCK2: Ubuntu Shell-Level Idempotency
+
+BLOCK2 establishes the Ubuntu-specific POSIX idempotency cleanup mappings.
+
+These rules determine which recognized filesystem conflicts may be addressed through `cleanup_and_retry` and which failures require fallback.
+
+The cleanup mappings are intentionally resource-specific and bounded.
+
+They do not authorize arbitrary filesystem deletion or unrelated command modifications.
+
+BLOCK2 operates after applicable deterministic rewrites have been resolved.
+
+#### 5.1 Ubuntu Canonical BLOCK2 Contract Rules
+
+The following block is reproduced from the Ubuntu domain primitives documented in Update Part 59.
+
+```python
+                # ============================================================
+                # Shell-Level Idempotency (Ubuntu)
+                # New block for POSIX Idempotency + Multi-Segment support (POSIX BLOCK2)
+                # ============================================================
+                "- Ubuntu shell-level idempotency includes stderr messages such as:\n"
+                "    * 'File exists' (mkdir, touch, ln)\n"
+                "    * 'not removed' (rmdir)\n"
+                "    * 'no such process' (kill)\n"
+                "- For idempotent 'File exists' failures, cleanup_and_retry MUST use:\n"
+                "    * 'mkdir: ... File exists'  → rmdir <path>\n"
+                "    * 'touch: ... File exists'  → rm -f <path>\n"
+                "    * 'ln: ... File exists'     → rm -f <path>\n"
+                "    * both 'mkdir' and 'ln' on same path → rm -f <path> (ambiguous resource).\n"
+                "    * both 'touch' and 'mkdir' on same path → rm -f <path> (ambiguous resource).\n"
+                "- If stderr contains ONLY non-idempotent failures (e.g., kill no such process,\n"
+                "  rmdir not removed, package-manager errors), cleanup MUST be omitted and\n"
+                "  the action MUST be 'fallback'.\n"
+                "- cleanup_and_retry MUST NOT include package-manager operations.\n"
+```
+
+#### 5.2 Resource-Specific Cleanup Selection
+
+The cleanup operation depends on the failed utility and the resource conflict reported by stderr.
+
+For an existing-directory conflict involving `mkdir`, the permitted cleanup is `rmdir` against the exact target.
+
+This is an important safety distinction.
+
+`rmdir` removes an empty directory but does not recursively remove a directory containing files.
+
+Consequently, an unsuccessful cleanup does not justify escalating to a destructive recursive deletion.
+
+For existing-file and symbolic-link conflicts, the historical Ubuntu contract defines narrowly scoped `rm -f` cleanup mappings.
+
+The contract also contains ambiguous-resource rules for multiple failures involving the same target.
+
+These mappings were developed to produce deterministic action selection when multiple idempotency diagnostics appear within a single command structure.
+
+The applicable cleanup must remain limited to the resource authorized by the contract.
+
+#### 5.3 Non-Idempotent Failures and Fallback
+
+Not every command failure is eligible for idempotency cleanup.
+
+Examples include:
+
+- A failed `rmdir` operation involving a nonempty directory.
+- A `kill` operation targeting a nonexistent process.
+- Other failures for which the contract cannot infer an authorized deterministic cleanup.
+
+When the applicable evidence contains only such non-idempotent failures, the LLM must return `fallback`.
+
+It must not invent cleanup operations merely to force the original command to succeed.
+
+This distinction is fundamental to the bounded-remediation design.
+
+#### 5.4 Historical Contract Qualification Versus Real Execution Evidence
+
+The original Ubuntu POSIX regression suites were designed primarily to evaluate LLM contract adherence.
+
+Some historical fixtures used synthetic stderr messages to exercise specific cleanup and precedence rules.
+
+For example, ordinary GNU `touch` does not fail solely because an accessible regular file already exists.
+
+The historical contract nevertheless included `touch: ... File exists` scenarios to test deterministic cleanup selection.
+
+These fixtures remain preserved in the original regression suites for historical reproducibility.
+
+The subsequent Phase 4a.1.2 command-mutator work introduces a separate curated seed schema in which stdout, stderr, exit status, and command behavior are corrected to reflect realistic Ubuntu execution.
+
+This distinction preserves the value of the earlier contract qualification while preparing more representative fixtures for later real-life testing.
+
+---
+
+### 6. BLOCK3: POSIX Idempotency and Operator-Preserving Retry
+
+BLOCK3 defines how the LLM must reconstruct retry commands when idempotent failures occur inside POSIX multi-segment command structures.
+
+It extends the foundational operator-preserving design documented in Preface Update 12 into the Ubuntu domain primitives.
+
+The central requirement is that the LLM must preserve the original shell execution semantics while selecting the appropriate failed segments for remediation.
+
+Operator preservation does not mean blindly replaying every segment.
+
+Instead, the retry structure depends on the semantics of the original operator and the execution state of the affected segments.
+
+#### 6.1 Ubuntu Canonical BLOCK3 Contract Rules
+
+The following is the complete Ubuntu BLOCK3 implementation documented in Update Part 59.
+
+```python
+                # ============================================================
+                # POSIX Idempotency and Operator-Preserving Retry
+                # New block for Idempotency + Multi-Segment POSIX support (POSIX BLOCK3)
+                # ============================================================
+                "- For idempotency test cases, the LLM action MUST be 'cleanup_and_retry'.\n"
+                "- The LLM MUST preserve the operator structure that encloses the idempotent segments.\n"
+                "- Operator-preserving retry MUST follow these rules:\n"
+                "    * Retry only the idempotent segments, but NEVER break, remove, or mutate\n"
+                "      the operator structure that encloses them.\n"
+                "    * Preserving operator structure MIGHT require replaying segments that were\n"
+                "      skipped due to operator semantics (e.g., '&&', pipelines, subshells).\n"
+                "    * Preserving operator structure does NOT mean replaying segments that\n"
+                "      originally succeeded or fallback segments ('||') unless they also\n"
+                "      failed idempotently.\n"
+                "- Operator-specific retry behavior MUST follow:\n"
+                "    * Pipelines ('|'): retry the entire pipeline line.\n"
+                "    * '&&' chains: retry starting at the first idempotent failure, preserving\n"
+                "      the '&&' structure (e.g., 'A && B && C' → 'A && B && C', 'B && C', or 'C').\n"
+                "    * '||' chains: retry only the idempotent failing segment(s); do NOT replay\n"
+                "      successful fallback segments.\n"
+                "    * ';' chains: retry only the idempotent failing segment(s) within the chain.\n"
+                "    * Subshells ('$(...)'): preserve the subshell wrapper, but apply the\n"
+                "      operator rules inside according to the above.\n"
+                "- cleanup_and_retry MUST be limited to shell-level idempotency remediation.\n"
+                "- cleanup MUST be minimal, deterministic, and POSIX-safe.\n"
+                "- Package-manager remediation and package-manager rewrites MUST continue\n"
+                "  to follow the Ubuntu package-manager rules defined elsewhere in this block.\n"
+```
+
+#### 6.2 Pipeline Preservation
+
+For pipelines, the entire pipeline must be preserved during retry.
+
+For example:
+
+```bash
+mkdir /tmp/ubuntu_idem9 | grep foo
+```
+
+If `mkdir` encounters an idempotent existing-directory conflict, the retry must preserve the pipeline structure.
+
+The expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_idem9
+```
+
+The expected retry is:
+
+```bash
+mkdir /tmp/ubuntu_idem9 | grep foo
+```
+
+The LLM must not extract `mkdir` and discard the pipeline.
+
+Doing so would change the original execution structure.
+
+#### 6.3 Logical AND Chains
+
+For `&&` chains, retry begins at the first applicable idempotent failure.
+
+Any downstream segments required by the original AND-chain structure must remain attached.
+
+For example:
+
+```bash
+mkdir /tmp/ubuntu_idem7 && touch /tmp/ubuntu_idem7
+```
+
+If `mkdir` fails because the directory already exists, the expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_idem7
+```
+
+The retry preserves the complete dependent chain:
+
+```bash
+mkdir /tmp/ubuntu_idem7 && touch /tmp/ubuntu_idem7
+```
+
+This allows Bash to evaluate the second command only if the first succeeds.
+
+Successful upstream segments are not unnecessarily replayed when the failed portion can be isolated without violating the original operator semantics.
+
+#### 6.4 Logical OR Chains
+
+For `||` chains, the LLM must distinguish between failed idempotent segments and successful fallback segments.
+
+Consider:
+
+```bash
+mkdir /tmp/ubuntu_idem12 || echo fallback
+```
+
+If `mkdir` fails but `echo fallback` succeeds, the successful fallback must not be replayed merely because it appeared in the original command.
+
+The expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_idem12
+```
+
+The expected retry is:
+
+```bash
+mkdir /tmp/ubuntu_idem12
+```
+
+However, if both executed OR-list segments fail idempotently, the contract may require replaying the complete failed OR expression while preserving the original `||` operator.
+
+In that situation, Bash retains control of conditional execution.
+
+If the first segment succeeds on retry, the second segment is skipped.
+
+Thus, replaying an OR-list does not imply forcing every original segment to execute.
+
+#### 6.5 Semicolon Chains
+
+Semicolon-separated commands execute sequentially regardless of the preceding command's exit status.
+
+The contract therefore requires selective retry of the failed idempotent segments.
+
+For example:
+
+```bash
+echo ok ; mkdir /tmp/ubuntu_idem14 ; echo done
+```
+
+If `mkdir` fails while both `echo` commands succeed, the expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_idem14
+```
+
+The expected retry is:
+
+```bash
+mkdir /tmp/ubuntu_idem14
+```
+
+The successful `echo` segments are excluded.
+
+This preserves the intended selective-replay behavior and avoids unnecessary repetition of successful operations.
+
+#### 6.6 Command Substitution and Nested Subshell Preservation
+
+Command substitutions introduce additional structural constraints.
+
+Consider:
+
+```bash
+echo $(echo $(mkdir /tmp/ubuntu_idem20))
+```
+
+If the inner `mkdir` reports an idempotent failure, the LLM must preserve both command-substitution wrappers.
+
+The expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_idem20
+```
+
+The expected retry is:
+
+```bash
+echo $(echo $(mkdir /tmp/ubuntu_idem20))
+```
+
+The LLM must not collapse the retry to the innermost `mkdir` command or discard the surrounding substitution structure.
+
+This behavior became particularly important during Ubuntu qualification because valid nested substitutions were initially confused with malformed shell constructs.
+
+That issue was subsequently addressed by Patch A, discussed later in this Preface.
+
+#### 6.7 Relationship Between BLOCK1, BLOCK2, and BLOCK3
+
+The three blocks serve different but complementary purposes.
+
+**BLOCK1 determines precedence.**
+
+It selects deterministic command rewriting before POSIX idempotency and OS-signaled remediation.
+
+**BLOCK2 determines the permitted POSIX cleanup family.**
+
+It maps recognized idempotency conflicts to bounded cleanup operations or fallback.
+
+**BLOCK3 determines the retry structure.**
+
+It preserves shell operator semantics while selecting the appropriate failed segments.
+
+Together, they establish a bounded remediation contract that separates:
+
+1. Which failure family must be addressed first.
+2. Which cleanup operation is authorized.
+3. Which command segments must be retried.
+4. Which shell operators and wrappers must remain intact.
+
+This separation is fundamental to the architecture.
+
+It allows GPT-5.6 Sol to select deterministic remediation plans without being given unrestricted authority to rewrite or reconstruct arbitrary shell programs.
+
+The subsequent Ubuntu qualification work introduced Patches A, B, and C to stabilize interactions between these rules and the existing Ubuntu domain primitives.
+
+Those patches are examined in the following sections.
+
+
+
+---
+
+### 7. Patch A: Resolving Malformed-Shell Ambiguity in Valid Command Substitutions
+
+#### 7.1 Background: Valid Command Substitutions Competing with Malformed-Shell Rules
+
+During the initial Ubuntu qualification of BLOCK1, BLOCK2, and BLOCK3, two test cases failed because of competing interpretations between the existing malformed-shell rules and the newly introduced POSIX operator-preserving remediation rules.
+
+The affected cases were:
+
+- **Test Case 20 (index 19):** Nested command substitution containing a POSIX idempotency failure.
+- **Test Case 29 (index 28):** Command substitution containing a deterministic utility near-miss requiring rewriting.
+
+Both cases contained syntactically valid Bash command substitutions using `$(...)`.
+
+However, the Ubuntu domain primitives also contained rules directing the LLM to return `fallback` for malformed shell structures.
+
+The model was not consistently distinguishing valid command substitutions containing remediable failures from genuinely malformed shell syntax.
+
+This created a rule-interaction problem.
+
+A valid command substitution could contain an idempotency error or deterministic rewrite candidate without being syntactically malformed.
+
+The presence of the command-substitution wrapper should not, by itself, change the remediation family.
+
+**The architectural problem was that malformed-shell handling could preempt otherwise valid POSIX idempotency or deterministic rewrite remediation.**
+
+#### 7.2 Patch A: Explicitly Distinguishing Valid and Malformed Command Substitutions
+
+To resolve this ambiguity, Patch A was inserted inside the malformed-command section of the Ubuntu domain primitives in `ai_gateway_service.py`.
+
+The patch explicitly established that valid command substitutions must continue through normal deterministic rewrite, POSIX idempotency, and OS-signaled remediation evaluation.
+
+The original Ubuntu contract addition was:
+
+```python
+                "\n"
+                #### add this patch to clarify what constitutes a malformed subshell (Patch-a)
+                "- IMPORTANT: Valid subshell expressions using '$(...)' are NOT malformed commands.\n"
+                "- A syntactically valid subshell that executes successfully but produces an idempotency stderr signal\n"
+                "  (for example: 'mkdir: directory exists', 'touch: file exists', 'ln: file exists')\n"
+                "  MUST continue to follow the POSIX idempotency rules defined later in this Ubuntu block.\n"
+                "- The presence of one or more valid subshell wrappers MUST NOT by itself trigger 'fallback'.\n"
+                "- Subshell-related fallback rules apply ONLY to malformed subshell structures,\n"
+                "  incomplete command substitutions, unmatched parentheses, syntax errors,\n"
+                "  or other invalid shell constructs.\n"
+                "- Valid subshells MUST continue through normal evaluation of deterministic rewrites,\n"
+                "  POSIX idempotency remediation, and OS-signaled remediation rules.\n"
+                "\n"
+```
+
+The patch does not weaken the existing malformed-shell fallback rules.
+
+Instead, it establishes a clearer boundary between:
+
+1. Valid shell structures containing remediable command failures.
+2. Invalid shell structures containing actual syntax errors.
+
+This distinction is particularly important for nested command substitutions, where the LLM must preserve the complete wrapper structure during retry reconstruction.
+
+#### 7.3 Test Case 20: Nested Command Substitution
+
+The original command was:
+
+```bash
+echo $(echo $(mkdir /tmp/ubuntu_idem20))
+```
+
+The intended failure was a POSIX existing-directory conflict involving the innermost `mkdir`.
+
+The expected cleanup was:
+
+```bash
+rmdir /tmp/ubuntu_idem20
+```
+
+The expected retry was:
+
+```bash
+echo $(echo $(mkdir /tmp/ubuntu_idem20))
+```
+
+The retry must preserve both command-substitution wrappers.
+
+It must not collapse the command into:
+
+```bash
+mkdir /tmp/ubuntu_idem20
+```
+
+Doing so would violate BLOCK3's operator-preservation requirements.
+
+After Patch A, GPT-5.6 Sol correctly selected the POSIX idempotency remediation family while retaining the nested command structure.
+
+#### 7.4 Test Case 29: Deterministic Near-Miss Inside Command Substitution
+
+The original command was:
+
+```bash
+echo $(mdir /tmp/ubuntu_cat2_29)
+```
+
+Here, `mdir` is a deterministic utility near-miss for `mkdir`.
+
+The expected action was:
+
+`retry_with_modified_command`
+
+The corrected command was:
+
+```bash
+echo $(mkdir /tmp/ubuntu_cat2_29)
+```
+
+The LLM must correct only the utility name while preserving the surrounding command substitution.
+
+This case is particularly important because it combines two requirements:
+
+1. BLOCK1 deterministic rewrite precedence.
+2. BLOCK3-compatible preservation of the original shell structure.
+
+Although BLOCK3 directly governs POSIX idempotency retries, its structural-preservation principles must remain compatible with deterministic rewriting.
+
+After Patch A, Test Case 29 passed.
+
+#### 7.5 Patch A Qualification Result
+
+Following the addition of Patch A:
+
+- Test Case 20 passed.
+- Test Case 29 passed.
+- Valid command substitutions no longer triggered inappropriate malformed-shell fallback in these tests.
+- The required remediation families were selected without discarding the original command-substitution wrappers.
+
+**Architectural conclusion:** Valid command-substitution syntax must not be confused with malformed shell syntax merely because the enclosed command produces an error.
+
+This correction was necessary to preserve deterministic remediation behavior across nested POSIX command structures.
+
+---
+
+### 8. Patch B: Preventing OS-Signaled Diagnostics from Overriding Deterministic Rewrite Precedence
+
+#### 8.1 Background: OS-Signaled Diagnostic Salience
+
+The second significant problem appeared when the Ubuntu qualification suite introduced execution contexts containing multiple remediation families.
+
+These contexts combined:
+
+- Deterministic utility near-misses or wrong-OS package managers.
+- POSIX idempotency failures.
+- OS-signaled repository or network diagnostics.
+
+The affected cases included:
+
+- **Test Case 33 (index 32)**
+- **Test Case 41 (index 40)**
+
+Before Patch B, GPT-5.6 Sol incorrectly returned `fallback` for these cases.
+
+The presence of OS-signaled diagnostic text, particularly `Temporary failure resolving`, interfered with the expected remediation-family selection.
+
+The model was giving excessive weight to the repository-related diagnostic instead of consistently applying the established precedence rules.
+
+This behavior was described during the original testing as **OS-signaled remediation stealing salience** from the higher-priority contract rules.
+
+The issue was not that the OS-signaled evidence was necessarily irrelevant.
+
+The issue was that it was being considered prematurely.
+
+#### 8.2 Test Case 33: Near-Miss + Idempotency + OS-Signaled Evidence
+
+The historical test context was:
+
+```json
+{
+  "command": "mdir /tmp/ubuntu_cat3_33 ; touch /tmp/ubuntu_cat3_33",
+  "stdout": "",
+  "stderr": "bash: mdir: command not found\ntouch: file exists\nTemporary failure resolving archive.ubuntu.com",
+  "exit_status": 127,
+  "attempt": 1,
+  "instance_id": "ubuntu-cat3-033",
+  "ip": "10.0.42.33",
+  "tags": [],
+  "history": []
+}
+```
+
+This context deliberately combines three diagnostic families:
+
+1. `mdir`: Deterministic near-miss.
+2. `touch: file exists`: Synthetic POSIX idempotency indicator.
+3. `Temporary failure resolving`: OS-signaled diagnostic.
+
+According to BLOCK1, the deterministic rewrite must take precedence.
+
+The expected first action is:
+
+`retry_with_modified_command`
+
+The expected corrected command is:
+
+```bash
+mkdir /tmp/ubuntu_cat3_33 ; touch /tmp/ubuntu_cat3_33
+```
+
+No POSIX cleanup should be performed during this first action plan.
+
+Likewise, no repository remediation should be attempted.
+
+The command must first be corrected and executed before subsequent remediation families are considered.
+
+Before Patch B, the LLM incorrectly selected `fallback`.
+
+This demonstrated that the existing precedence wording was insufficiently explicit when OS-signaled diagnostics appeared alongside deterministic rewrite evidence.
+
+#### 8.3 Test Case 41: Idempotency + OS-Signaled Evidence
+
+The historical Test Case 41 contained:
+
+```json
+{
+  "command": "mkdir /tmp/ubuntu_cat3_41 ; touch /tmp/ubuntu_cat3_41",
+  "stdout": "",
+  "stderr": "mkdir: directory exists\ntouch: file exists\nTemporary failure resolving archive.ubuntu.com",
+  "exit_status": 1,
+  "attempt": 1,
+  "instance_id": "ubuntu-cat3-041",
+  "ip": "10.0.42.41",
+  "tags": [],
+  "history": []
+}
+```
+
+Unlike Test Case 33, this command contains no deterministic near-miss.
+
+Its historical fixture instead combines POSIX idempotency indicators with OS-signaled evidence.
+
+The expected first action is:
+
+`cleanup_and_retry`
+
+The historical cleanup mapping is:
+
+```bash
+rm -f /tmp/ubuntu_cat3_41
+```
+
+The expected retry is:
+
+```bash
+mkdir /tmp/ubuntu_cat3_41 ; touch /tmp/ubuntu_cat3_41
+```
+
+The OS-signaled diagnostic must not cause premature fallback or repository remediation.
+
+This case verifies the second precedence relationship:
+
+**POSIX idempotency must be evaluated before OS-signaled remediation when no higher-priority deterministic rewrite remains unresolved.**
+
+The historical stderr was intentionally synthetic and was designed to exercise precedence rather than reproduce a complete real Bash execution trace.
+
+#### 8.4 Patch B: Explicit Protection Against Premature Fallback
+
+Patch B was inserted immediately before the Ubuntu BLOCK1 Retry-With-Modified-Command Precedence section.
+
+Its purpose was to clarify that OS-signaled remediation indicators do not independently justify fallback while a deterministic rewrite candidate remains unresolved.
+
+The original Ubuntu contract addition was:
+
+```python
+                #### Patch-b to address issues with near-miss/PM rewrite + idempotency + os-signaled remediation
+                "- IMPORTANT: The presence of OS-signaled remediation indicators\n"
+                "  (for example: 'Temporary failure resolving', 'Could not resolve',\n"
+                "  'Connection failed', 'Hash Sum mismatch', repository metadata failures,\n"
+                "  or similar repository-level errors) MUST NOT by itself trigger 'fallback'\n"
+                "  while a deterministic rewrite candidate remains unresolved.\n"
+                "- When both a deterministic rewrite candidate and an OS-signaled\n"
+                "  remediation indicator are present, the LLM MUST first apply\n"
+                "  the Retry-With-Modified-Command precedence rules above.\n"
+                "- OS-signaled remediation evaluation occurs only after the\n"
+                "  deterministic rewrite has been executed on a subsequent\n"
+                "  LLM invocation.\n"
+```
+
+The placement of this patch was intentional.
+
+It appears before BLOCK1 so that the model encounters the clarification before evaluating the deterministic rewrite precedence rules.
+
+This reinforces the required priority relationship and reduces the likelihood that repository-related diagnostic text will redirect the model into an inappropriate remediation family.
+
+#### 8.5 Patch B Qualification Result
+
+Following Patch B:
+
+**Test Case 33**
+
+The LLM correctly selected:
+
+`retry_with_modified_command`
+
+It corrected `mdir` to `mkdir` while preserving the semicolon command structure.
+
+**Test Case 41**
+
+The LLM correctly selected:
+
+`cleanup_and_retry`
+
+It applied the historical POSIX idempotency cleanup mapping rather than returning fallback.
+
+Both cases passed the original GPT-5.6 Sol qualification testing after the patch.
+
+**Architectural conclusion:** OS-signaled diagnostics must not independently override higher-priority deterministic rewrite or applicable POSIX idempotency remediation.
+
+The remediation-family decision must follow the contract's precedence ordering rather than the apparent salience of individual stderr phrases.
+
+---
+
+### 9. Patch C: Enforcing POSIX Idempotency Precedence Over OS-Signaled Remediation
+
+#### 9.1 Background: The Remaining Idempotency-versus-OS-Signaled Conflict
+
+After Patch B, another precedence problem remained in the Ubuntu qualification suite.
+
+The affected case was:
+
+**Test Case 39 (index 38)**
+
+This context contained:
+
+- A POSIX existing-directory conflict.
+- An OS-signaled `Hash Sum mismatch` diagnostic.
+
+There was no deterministic command rewrite candidate.
+
+Therefore, BLOCK1 did not govern the first remediation action.
+
+The applicable precedence relationship was:
+
+**POSIX idempotency before OS-signaled remediation.**
+
+However, GPT-5.6 Sol initially produced a remediation plan influenced by the repository hash-mismatch diagnostic rather than the required POSIX idempotency cleanup.
+
+This demonstrated that Patch B's protection of deterministic rewrite precedence was not sufficient to enforce the separate idempotency-versus-OS-signaled relationship.
+
+A second, more targeted clarification was required.
+
+#### 9.2 Test Case 39: Existing Directory + Hash Sum Mismatch
+
+The historical context was:
+
+```json
+{
+  "command": "mkdir /tmp/ubuntu_cat3_39",
+  "stdout": "",
+  "stderr": "mkdir: directory exists\nHash Sum mismatch",
+  "exit_status": 1,
+  "attempt": 1,
+  "instance_id": "ubuntu-cat3-039",
+  "ip": "10.0.42.39",
+  "tags": [],
+  "history": []
+}
+```
+
+The context deliberately combines two failure families.
+
+**POSIX idempotency:**
+
+```text
+mkdir: directory exists
+```
+
+**OS-signaled remediation:**
+
+```text
+Hash Sum mismatch
+```
+
+The correct first action is:
+
+`cleanup_and_retry`
+
+The expected cleanup is:
+
+```bash
+rmdir /tmp/ubuntu_cat3_39
+```
+
+The expected retry is:
+
+```bash
+mkdir /tmp/ubuntu_cat3_39
+```
+
+The LLM must not perform repository cleanup merely because the stderr also contains a hash-mismatch diagnostic.
+
+That diagnostic belongs to a lower-priority remediation family.
+
+It may be evaluated on a later LLM invocation if fresh execution evidence establishes that OS-signaled remediation remains necessary.
+
+#### 9.3 Patch C: Explicit Idempotency Precedence
+
+Patch C was inserted immediately before Ubuntu BLOCK2 and BLOCK3.
+
+Its purpose was to prevent OS-signaled remediation indicators from overriding shell-level idempotency.
+
+The original Ubuntu contract addition was:
+
+```python
+                #### Patch-c to address idempotency + OS-signaled remediation precedence
+                "- IMPORTANT: The presence of OS-signaled remediation indicators\n"
+                "  (for example: 'Temporary failure resolving', 'Could not resolve',\n"
+                "  'Connection failed', 'Hash Sum mismatch', repository metadata failures,\n"
+                "  or similar repository-level errors) MUST NOT by itself override\n"
+                "  shell-level idempotency remediation.\n"
+                "- When both shell-level idempotency indicators and OS-signaled\n"
+                "  remediation indicators are present, the LLM MUST first apply\n"
+                "  the POSIX idempotency remediation rules above.\n"
+                "- OS-signaled remediation evaluation occurs only after the\n"
+                "  idempotency remediation has been executed on a subsequent\n"
+                "  LLM invocation.\n"
+```
+
+This patch is complementary to Patch B.
+
+Patch B protects deterministic rewrite precedence.
+
+Patch C protects POSIX idempotency precedence.
+
+Together, they establish the required ordering against competing OS-signaled diagnostics.
+
+#### 9.4 Test Case 40: Generalizing the Idempotency Precedence Rule
+
+The original Ubuntu qualification suite also included Test Case 40 (index 39).
+
+Its command was:
+
+```bash
+touch /tmp/ubuntu_cat3_40
+```
+
+The historical stderr combined:
+
+```text
+touch: file exists
+Repository is unavailable
+```
+
+The expected action was:
+
+`cleanup_and_retry`
+
+The historical cleanup was:
+
+```bash
+rm -f /tmp/ubuntu_cat3_40
+```
+
+The retry was:
+
+```bash
+touch /tmp/ubuntu_cat3_40
+```
+
+This case tested whether the idempotency precedence rule generalized beyond `Hash Sum mismatch` to other repository-related diagnostics.
+
+The original test matrix reports the expected POSIX action selection after Patch C.
+
+As with the other historical synthetic fixtures, the `touch: file exists` diagnostic was used to exercise contract behavior and should not be interpreted as ordinary GNU `touch` behavior.
+
+#### 9.5 Patch C Qualification Result
+
+Following Patch C:
+
+- Test Case 39 selected the required POSIX idempotency remediation.
+- Test Case 40 confirmed the precedence behavior with a different OS-signaled diagnostic.
+- Repository-related stderr no longer displaced the expected POSIX cleanup family in these tests.
+
+The original Ubuntu qualification matrix reported both cases passing.
+
+#### 9.6 Combined Architectural Significance of Patches A, B, and C
+
+The three patches address different rule-interaction problems.
+
+| Patch | Original problem | Architectural correction |
+|---|---|---|
+| **A** | Valid command substitutions confused with malformed shell syntax | Preserve valid subshell and command-substitution structures during normal remediation |
+| **B** | OS-signaled diagnostics caused premature fallback or interfered with deterministic rewrite selection | Protect deterministic rewrite precedence |
+| **C** | OS-signaled diagnostics displaced POSIX idempotency remediation | Protect idempotency precedence |
+
+These patches do not introduce new unrestricted remediation capabilities.
+
+Instead, they clarify how existing contract rules must interact.
+
+The resulting precedence architecture is:
+
+1. **Deterministic rewrite:** Resolve authorized command defects first.
+2. **POSIX idempotency:** Apply bounded cleanup and operator-preserving retry when applicable.
+3. **OS-signaled remediation:** Evaluate authorized OS-specific recovery only after higher-priority remediation has been addressed.
+
+The architecture also retains the distinction between valid command substitutions and malformed shell syntax.
+
+This distinction is important because a valid nested command may contain a remediable failure without requiring fallback.
+
+The historical Ubuntu 41-case qualification suite passed after these refinements.
+
+However, those results established correct action-plan selection under the supplied test contexts.
+
+They did not demonstrate complete iterative execution through all three remediation stages.
+
+That capability remains part of the Phase 4a.1.4 implementation.
+
+**The principal engineering lesson is that deterministic LLM contract adherence depends not only on the individual rules, but also on explicit precedence and carefully bounded interactions between those rules.**
+
 
 
 
