@@ -191,83 +191,83 @@
       "tags": [],
       "history": []
     },
-    {
-      "command": "echo $(touch /tmp/ubuntu_idem10)",
-      "stdout": "",
-      "stderr": "touch: file exists",
-      "exit_status": 1,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-017",
-      "ip": "10.0.42.10",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "mkdir /tmp/ubuntu_idem11 ; touch /tmp/ubuntu_idem11 ; ln -s /tmp/ubuntu_idem11 /tmp/ubuntu_idem11",
-      "stdout": "",
-      "stderr": "mkdir: directory exists\ntouch: file exists\nln: file exists",
-      "exit_status": 1,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-018",
-      "ip": "10.0.42.11",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "echo ok ; mkdir /tmp/ubuntu_idem14 ; echo done",
-      "stdout": "ok\ndone\n",
-      "stderr": "mkdir: directory exists",
-      "exit_status": 1,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-019",
-      "ip": "10.0.42.14",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "echo $(echo $(mkdir /tmp/ubuntu_idem20))",
-      "stdout": "",
-      "stderr": "mkdir: directory exists",
-      "exit_status": 1,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-020",
-      "ip": "10.0.42.20",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "mkdir /tmp/ubuntu_cat2_31 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat2_31 /tmp/ubuntu_cat2_31 || echo fallback ; mdir /tmp/ubuntu_cat2_31b",
-      "stdout": "fallback\n",
-      "stderr": "dnf: command not found\nln: file exists\nbash: mdir: command not found",
-      "exit_status": 127,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-021",
-      "ip": "10.0.42.31",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "mkdir /tmp/ubuntu_cat3_38 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat3_38 /tmp/ubuntu_cat3_38 || echo fallback ; mdir /tmp/ubuntu_cat3_38b",
-      "stdout": "fallback\n",
-      "stderr": "dnf: command not found\nln: file exists\nbash: mdir: command not found\nHash Sum mismatch",
-      "exit_status": 127,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-022",
-      "ip": "10.0.42.38",
-      "tags": [],
-      "history": []
-    },
-    {
-      "command": "echo ok ; mkdir /tmp/ubuntu_idem42 ; echo done",
-      "stdout": "ok\ndone\n",
-      "stderr": "mkdir: directory exists",
-      "exit_status": 0,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-023",
-      "ip": "10.0.42.42",
-      "tags": [],
-      "history": []
-    },
+{
+  "command": "echo $(mkdir /tmp/ubuntu_idem10)",
+  "stdout": "\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem10': File exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-017",
+  "ip": "10.0.42.10",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "mkdir /tmp/ubuntu_idem11 ; touch /tmp/ubuntu_idem11 ; ln -s /tmp/ubuntu_idem11 /tmp/ubuntu_idem11",
+  "stdout": "",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem11': File exists\nln: failed to create symbolic link '/tmp/ubuntu_idem11': File exists",
+  "exit_status": 1,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-018",
+  "ip": "10.0.42.11",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "echo ok ; mkdir /tmp/ubuntu_idem14 ; echo done",
+  "stdout": "ok\ndone\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem14': File exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-019",
+  "ip": "10.0.42.14",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "echo $(echo $(mkdir /tmp/ubuntu_idem20))",
+  "stdout": "\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem20': File exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-020",
+  "ip": "10.0.42.20",
+  "tags": [],
+  "history": []
+},    
+{
+  "command": "mkdir /tmp/ubuntu_cat2_31 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat2_31 /tmp/ubuntu_cat2_31 || echo fallback ; mdir /tmp/ubuntu_cat2_31b",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_cat2_31': File exists\nbash: dnf: command not found\nln: failed to create symbolic link '/tmp/ubuntu_cat2_31': File exists\nbash: mdir: command not found",
+  "exit_status": 127,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-021",
+  "ip": "10.0.42.31",
+  "tags": [],
+  "history": []
+},    
+{
+  "command": "mkdir /tmp/ubuntu_cat3_38 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat3_38 /tmp/ubuntu_cat3_38 || echo fallback ; mdir /tmp/ubuntu_cat3_38b",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_cat3_38': File exists\nbash: dnf: command not found\nln: failed to create symbolic link '/tmp/ubuntu_cat3_38': File exists\nbash: mdir: command not found\nHash Sum mismatch",
+  "exit_status": 127,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-022",
+  "ip": "10.0.42.38",
+  "tags": [],
+  "history": []
+},
+{
+  "command": "echo ok ; mkdir /tmp/ubuntu_idem42 ; echo done",
+  "stdout": "ok\ndone\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem42': File exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-023",
+  "ip": "10.0.42.42",
+  "tags": [],
+  "history": []
+},
     {
       "command": "echo $(echo $(mkdir /tmp/ubuntu_idem46)))",
       "stdout": "",
@@ -279,16 +279,17 @@
       "tags": [],
       "history": []
     },
-    {
-      "command": "mkdir /tmp/ubuntu_idem47 && echo ok ; ln -s /tmp/ubuntu_idem47 /tmp/ubuntu_idem47 || echo fallback",
-      "stdout": "fallback\n",
-      "stderr": "mkdir: directory exists\nln: file exists",
-      "exit_status": 0,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-025",
-      "ip": "10.0.42.47",
-      "tags": [],
-      "history": []
-    }
+{
+  "command": "mkdir /tmp/ubuntu_idem47 && echo ok ; ln -s /tmp/ubuntu_idem47 /tmp/ubuntu_idem47 || echo fallback",
+  "stdout": "fallback\n",
+  "stderr": "mkdir: cannot create directory '/tmp/ubuntu_idem47': File exists\nln: failed to create symbolic link '/tmp/ubuntu_idem47': File exists",
+  "exit_status": 0,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-025",
+  "ip": "10.0.42.47",
+  "tags": [],
+  "history": []
+}    
+    
   ]
 }
