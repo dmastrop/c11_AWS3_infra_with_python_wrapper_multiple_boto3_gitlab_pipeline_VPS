@@ -5219,6 +5219,29 @@ The mutator development and testing will be detailed in the update part 61 of th
 
 ## Preface Update 13.1: Phase 4a.1.2 LLM Contract Rule Engineering VII-A: Deterministic Rewrite, POSIX Idempotency, and OS-Signaled Remediation Precedence Architecture
 
+
+### Table of Contents for Preface Update 13.1
+
+
+1. [Introduction: Architectural Continuation of Preface Update 12](#preface13-1-section01)
+2. [Architectural Motivation: Why Package-Manager-Enabled Operating Systems Required Explicit Remediation Precedence](#preface13-1-section02)
+3. [Three-Stage Remediation Precedence Architecture](#preface13-1-section03)
+4. [BLOCK1: Retry-With-Modified-Command Precedence](#preface13-1-section04)
+5. [BLOCK2: Ubuntu Shell-Level Idempotency](#preface13-1-section05)
+6. [BLOCK3: POSIX Idempotency and Operator-Preserving Retry](#preface13-1-section06)
+7. [Patch A: Resolving Malformed-Shell Ambiguity in Valid Command Substitutions](#preface13-1-section07)
+8. [Patch B: Preventing OS-Signaled Diagnostics from Overriding Deterministic Rewrite Precedence](#preface13-1-section08)
+9. [Patch C: Enforcing POSIX Idempotency Precedence Over OS-Signaled Remediation](#preface13-1-section09)
+10. [Ubuntu GPT-5.6 Sol Qualification: 41-Case POSIX Precedence Validation](#preface13-1-section10)
+11. [Legacy Regression Testing and Cross-OS Portability](#preface13-1-section11)
+12. [Relationship to Phase 4a.1.2, Phase 4a.1.3, and Phase 4a.1.4](#preface13-1-section12)
+13. [Architectural Lessons Learned](#preface13-1-section13)
+14. [Architectural Conclusions](#preface13-1-section14)
+
+
+---
+
+<a name="preface13-1-section01"></a>
 ### 1. Introduction: Architectural Continuation of Preface Update 12
 
 This Preface Update is a direct continuation of **[Preface Update 12: Phase 4a.1.2 LLM Contract Rule Engineering VI: GPT-5.6-Sol POSIX Idempotency + Multi-Segment Operator-Preserving Retry Design](README.md#prefaceupdate12)**, documented in the original, now-archived `README.md` (Part 1).
@@ -5332,6 +5355,12 @@ This distinction is essential when interpreting the historical test results and 
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+<a name="preface13-1-section02"></a>
 ### 2. Architectural Motivation: Why Package-Manager-Enabled Operating Systems Required Explicit Remediation Precedence
 
 The original POSIX idempotency and operator-preserving retry architecture, documented in Preface Update 12, established deterministic remediation behavior for shell-level resource conflicts across multi-segment command structures.
@@ -5437,6 +5466,13 @@ This requirement led to the introduction of the Retry-With-Modified-Command Prec
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+
+<a name="preface13-1-section03"></a>
 ### 3. Three-Stage Remediation Precedence Architecture
 
 The Ubuntu POSIX refactor introduced an explicit ordering between deterministic rewriting, shell-level idempotency, and OS-signaled remediation.
@@ -5597,6 +5633,13 @@ Together, these phases establish the intended progression from deterministic con
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+
+<a name="preface13-1-section04"></a>
 ### 4. BLOCK1: Retry-With-Modified-Command Precedence
 
 BLOCK1 establishes the highest-priority remediation family in the Ubuntu POSIX precedence architecture.
@@ -5702,6 +5745,12 @@ The complete iterative execution of multiple remediation stages remains part of 
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+<a name="preface13-1-section05"></a>
 ### 5. BLOCK2: Ubuntu Shell-Level Idempotency
 
 BLOCK2 establishes the Ubuntu-specific POSIX idempotency cleanup mappings.
@@ -5793,6 +5842,12 @@ This distinction preserves the value of the earlier contract qualification while
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+<a name="preface13-1-section06"></a>
 ### 6. BLOCK3: POSIX Idempotency and Operator-Preserving Retry
 
 BLOCK3 defines how the LLM must reconstruct retry commands when idempotent failures occur inside POSIX multi-segment command structures.
@@ -6020,6 +6075,11 @@ Those patches are examined in the following sections.
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+<a name="preface13-1-section07"></a>
 ### 7. Patch A: Resolving Malformed-Shell Ambiguity in Valid Command Substitutions
 
 #### 7.1 Background: Valid Command Substitutions Competing with Malformed-Shell Rules
@@ -6158,6 +6218,13 @@ This correction was necessary to preserve deterministic remediation behavior acr
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+
+<a name="preface13-1-section08"></a>
 ### 8. Patch B: Preventing OS-Signaled Diagnostics from Overriding Deterministic Rewrite Precedence
 
 #### 8.1 Background: OS-Signaled Diagnostic Salience
@@ -6336,6 +6403,13 @@ The remediation-family decision must follow the contract's precedence ordering r
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+
+<a name="preface13-1-section09"></a>
 ### 9. Patch C: Enforcing POSIX Idempotency Precedence Over OS-Signaled Remediation
 
 #### 9.1 Background: The Remaining Idempotency-versus-OS-Signaled Conflict
@@ -6536,6 +6610,12 @@ That capability remains part of the Phase 4a.1.4 implementation.
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+<a name="preface13-1-section10"></a>
 ### 10. Ubuntu GPT-5.6 Sol Qualification: 41-Case POSIX Precedence Validation
 
 #### 10.1 Qualification Objectives
@@ -6759,6 +6839,13 @@ They define the scope of what those tests established.
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+
+
+<a name="preface13-1-section11"></a>
 ### 11. Legacy Regression Testing and Cross-OS Portability
 
 #### 11.1 Why Legacy Regression Testing Was Necessary
@@ -6849,6 +6936,11 @@ The broader portability objective was to reuse the architecture while respecting
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+---
+
+<a name="preface13-1-section12"></a>
 ### 12. Relationship to Phase 4a.1.2, Phase 4a.1.3, and Phase 4a.1.4
 
 #### 12.1 Phase 4a.1.2: Contract Engineering and Qualification
@@ -7012,6 +7104,14 @@ These requirements support the broader objective of making remediation bounded, 
 
 ---
 
+
+[Back to top](#prefaceupdate13-1)
+
+
+---
+
+
+<a name="preface13-1-section13"></a>
 ### 13. Architectural Lessons Learned
 
 #### 13.1 Correct Rules Are Not Sufficient Without Correct Precedence
@@ -7199,6 +7299,14 @@ The precedence architecture therefore remains an important qualification target 
 
 ---
 
+[Back to top](#prefaceupdate13-1)
+
+
+---
+
+
+
+<a name="preface13-1-section14"></a>
 ### 14. Architectural Conclusions
 
 Preface Update 13.1 documents a significant extension of the POSIX idempotency and operator-preserving retry architecture originally established in Preface Update 12.
