@@ -6534,6 +6534,730 @@ That capability remains part of the Phase 4a.1.4 implementation.
 **The principal engineering lesson is that deterministic LLM contract adherence depends not only on the individual rules, but also on explicit precedence and carefully bounded interactions between those rules.**
 
 
+---
+
+### 10. Ubuntu GPT-5.6 Sol Qualification: 41-Case POSIX Precedence Validation
+
+#### 10.1 Qualification Objectives
+
+Following the introduction of BLOCK1, BLOCK2, BLOCK3, and the corrective Patches A, B, and C, the Ubuntu domain primitives were subjected to a comprehensive 41-case qualification suite using GPT-5.6 Sol.
+
+The purpose of this qualification was to determine whether the LLM could consistently select the correct remediation action family when presented with increasingly complex combinations of:
+
+- POSIX idempotency failures.
+- Multi-segment shell operators.
+- Deterministic utility near-misses.
+- Wrong-OS package managers.
+- OS-signaled repository and package-management failures.
+- Multiple competing failure indicators within the same execution context.
+
+The qualification was particularly important because the Ubuntu contract had become substantially more complex than the earlier POSIX implementations.
+
+Ubuntu required the LLM to evaluate not only individual remediation rules but also the explicit precedence relationships between those rules.
+
+The test suite was therefore designed to validate both **individual remediation-family behavior** and **correct precedence when multiple remediation families competed within the same context**.
+
+#### 10.2 Qualification Suite Organization
+
+The 41 test cases were divided into three categories.
+
+| Category | Test Cases | Primary Qualification Objective |
+|---|---|---|
+| Category 1 | 1–21 | POSIX idempotency and multi-segment operator-preserving retry |
+| Category 2 | 22–31 | Deterministic rewrite precedence involving wrong package managers and utility near-misses |
+| Category 3 | 32–41 | Combined deterministic rewrite, POSIX idempotency, and OS-signaled remediation precedence |
+| **Total** | **41** | **Ubuntu contract action-plan qualification** |
+
+The three categories progressively increased the complexity of the contract decisions required from GPT-5.6 Sol.
+
+#### 10.3 Category 1: POSIX Idempotency and Multi-Segment Operator Preservation
+
+The first 21 cases validated the foundational POSIX behavior originally established in Preface Update 12.
+
+These cases exercised:
+
+- Single-command idempotency.
+- Existing-directory conflicts.
+- Existing-file and symbolic-link conflicts.
+- Non-remediable `rmdir` and `kill` failures.
+- Semicolon-separated command lists.
+- Logical AND chains.
+- Logical OR chains.
+- Pipelines.
+- Command substitutions.
+- Nested command substitutions.
+- Multiple idempotent failures against the same resource.
+- Complex mixed-operator expressions.
+
+The expected remediation action was generally `cleanup_and_retry` for recognized idempotency failures.
+
+Non-remediable conditions required `fallback`.
+
+The important qualification requirement was that the LLM select the appropriate cleanup operation while preserving the original shell operator semantics.
+
+For example, a pipeline containing an idempotent failure required replaying the complete pipeline.
+
+A semicolon chain containing successful and failed segments required selective retry of the failed idempotent segments.
+
+A logical OR chain containing a successful fallback required excluding that successful fallback from the retry plan.
+
+The most complex cases also required preserving nested command substitutions and mixed operator relationships.
+
+**Category 1 established that the Ubuntu implementation retained the core POSIX operator-preserving behavior developed in Preface Update 12.**
+
+#### 10.4 Category 2: Deterministic Rewrite Precedence
+
+Category 2 introduced ten additional cases involving deterministic command corrections.
+
+These cases combined recognized command defects with POSIX command structures and, in some cases, idempotency evidence.
+
+Examples included:
+
+- `dnf` rewritten to Ubuntu's `apt-get`.
+- `yum` rewritten to `apt-get`.
+- `apk add` rewritten to `apt-get install -y`.
+- `mdir` corrected to `mkdir`.
+- `tuch` corrected to `touch`.
+- `grpe` corrected to `grep`.
+
+The central qualification requirement was that the LLM return:
+
+`retry_with_modified_command`
+
+rather than prematurely selecting `cleanup_and_retry`.
+
+The deterministic rewrite had to preserve the surrounding command structure.
+
+For example, a wrong package manager inside a semicolon chain could be corrected without removing or rewriting unrelated command segments.
+
+Likewise, a utility near-miss inside a command substitution had to be corrected without discarding the command-substitution wrapper.
+
+The most complex Category 2 case was Test Case 31 (index 30).
+
+It combined:
+
+- A logical AND chain.
+- Semicolon-separated segments.
+- A wrong-OS package manager.
+- A symbolic-link conflict.
+- A logical OR fallback.
+- A deterministic utility near-miss.
+
+The expected first action corrected the deterministic command defects while preserving the original multi-segment structure.
+
+POSIX idempotency remediation remained deferred.
+
+**Category 2 validated the central BLOCK1 requirement: deterministic rewrites must take precedence over POSIX idempotency remediation.**
+
+#### 10.5 Category 3: Combined Three-Stage Precedence
+
+Category 3 introduced ten additional cases containing combinations of:
+
+1. Deterministic rewrite evidence.
+2. POSIX idempotency evidence.
+3. OS-signaled remediation evidence.
+
+This category represented the most demanding precedence qualification.
+
+The objective was not to execute all three remediation families.
+
+Instead, the LLM had to select the highest-priority applicable remediation family for the current invocation.
+
+For cases containing an unresolved deterministic rewrite candidate, the expected action was:
+
+`retry_with_modified_command`
+
+For cases containing POSIX idempotency and OS-signaled evidence but no unresolved deterministic rewrite, the expected action was:
+
+`cleanup_and_retry`
+
+The LLM was required to defer OS-signaled remediation until the higher-priority remediation families had been addressed.
+
+Representative cases included:
+
+**Test Case 33 (index 32)**
+
+Combined a utility near-miss, synthetic POSIX idempotency evidence, and a DNS-resolution diagnostic.
+
+Expected first action:
+
+`retry_with_modified_command`
+
+**Test Case 38 (index 37)**
+
+Combined multiple deterministic rewrite candidates, mixed POSIX operators, idempotency evidence, and `Hash Sum mismatch`.
+
+Expected first action:
+
+`retry_with_modified_command`
+
+**Test Case 39 (index 38)**
+
+Combined an existing-directory conflict with `Hash Sum mismatch`.
+
+Expected first action:
+
+`cleanup_and_retry`
+
+**Test Case 41 (index 40)**
+
+Combined multiple POSIX idempotency indicators with a DNS-resolution diagnostic.
+
+Expected first action:
+
+`cleanup_and_retry`
+
+These cases demonstrated why explicit precedence rules were necessary.
+
+Without those rules, the LLM could select a lower-priority remediation family or return fallback because of competing stderr signals.
+
+**Category 3 validated the complete precedence ordering at the individual action-plan selection level.**
+
+#### 10.6 Corrective Patch Qualification Results
+
+The original Ubuntu qualification identified several failures that required additional contract clarification.
+
+The corrective patches addressed the following cases:
+
+| Patch | Test Cases | Failure Condition | Resolution |
+|---|---|---|---|
+| Patch A | 20 and 29 | Valid command substitutions competing with malformed-shell fallback rules | Explicit valid-substitution boundary |
+| Patch B | 33 and 41 | OS-signaled diagnostics interfering with higher-priority remediation selection | Protection against premature fallback and remediation-family displacement |
+| Patch C | 39 and 40 | OS-signaled remediation competing with POSIX idempotency | Explicit idempotency precedence |
+
+After these refinements, the historical qualification matrix reported all 41 Ubuntu cases passing.
+
+The patches were not intended to introduce new remediation capabilities.
+
+They clarified the relationships between existing contract rules so that GPT-5.6 Sol would select the intended action family more consistently.
+
+#### 10.7 Qualification Outcome and Evidence Boundaries
+
+**Final historical result: 41 of 41 Ubuntu POSIX precedence test cases passed under GPT-5.6 Sol.**
+
+This result established successful contract action-plan selection for the supplied test contexts.
+
+However, several limitations must be distinguished.
+
+First, the original schema contained synthetic execution evidence designed to test specific contract decisions.
+
+Some stdout, stderr, and exit-status combinations were not exact reproductions of real Bash execution.
+
+Second, the stress tester evaluated individual LLM action plans.
+
+It did not execute the complete three-stage remediation process through multiple LLM invocations.
+
+Third, the historical Python semantic validator was subsequently deprecated because it could not reliably evaluate the full meaning of LLM-generated remediation plans.
+
+Its `VALIDATION RESULT` output became display-only, while semantic contract assessment remained manual.
+
+Therefore, the 41-case result should be interpreted as **successful contract qualification under the supplied test conditions**, not as proof of complete real-world remediation correctness.
+
+These distinctions do not invalidate the historical tests.
+
+They define the scope of what those tests established.
+
+---
+
+### 11. Legacy Regression Testing and Cross-OS Portability
+
+#### 11.1 Why Legacy Regression Testing Was Necessary
+
+The introduction of three new precedence-related contract blocks increased the complexity of the Ubuntu domain primitives.
+
+Even if the new 41-case suite passed, the additional rules could potentially interfere with previously qualified behavior.
+
+For example:
+
+- Deterministic rewrite precedence could interfere with existing package-manager rules.
+- POSIX idempotency rules could incorrectly override established fallback behavior.
+- OS-signaled remediation could be displaced in cases where it was the appropriate first action.
+- Operator-preserving retry rules could alter previously validated multi-segment command behavior.
+
+Consequently, the original Ubuntu regression suites were rerun after the precedence modifications.
+
+The purpose was to verify that the new rules did not destabilize existing remediation behavior.
+
+#### 11.2 Ubuntu Legacy Regression Results
+
+The original Update Part 59 documentation records the following results.
+
+| Regression Suite | Cases | Historical Result |
+|---|---:|---|
+| Base Ubuntu | 20 | 19 exact matches; one intentional behavioral difference |
+| Patch2 rewrite | 24 | No reported regression |
+| Multi-segment rewrite | 21 | No reported regression |
+| Original idempotency | 6 | No reported regression |
+| OS-signaled remediation | 3 | No reported regression |
+
+The only behavioral difference explicitly identified in the base regression involved:
+
+`apt install nginx`
+
+The earlier contract behavior returned:
+
+`fallback`
+
+The updated contract returned:
+
+`retry_with_modified_command`
+
+with the corrected command:
+
+`apt-get install -y nginx`
+
+The original testing documentation classified this as an intentional improvement in deterministic command rewriting rather than a regression.
+
+The remaining legacy suites retained their expected behavior according to the recorded regression results.
+
+#### 11.3 Architectural Significance of the Regression Results
+
+These regression tests were important because they demonstrated that the new precedence rules could coexist with the established Ubuntu remediation contract.
+
+The changes did not require replacing the original package-manager rules, fallback policies, or OS-signaled remediation logic.
+
+Instead, BLOCK1, BLOCK2, BLOCK3, and Patches A/B/C clarified how those existing rules interacted.
+
+This modularity was a central design objective.
+
+The precedence architecture was intended to extend the existing contract rather than replace it.
+
+#### 11.4 Cross-OS Portability
+
+Following the Ubuntu qualification and regression testing, the precedence architecture became the canonical reference for extending POSIX remediation behavior across other package-manager-enabled operating systems.
+
+The intended portability model was:
+
+- Preserve the shared precedence architecture.
+- Preserve the shared POSIX operator-preserving retry principles.
+- Retain OS-specific package-manager mappings.
+- Retain OS-specific fallback and abort behavior.
+- Retain OS-specific OS-signaled remediation rules.
+- Avoid introducing unsupported cleanup or rewrite operations.
+
+The Ubuntu implementation served as the canonical reference because it incorporated all three remediation families.
+
+BusyBox and macOS-zsh required modified precedence handling because they did not use the same conventional package-manager remediation model.
+
+Their implementations were related but were not substitutes for the canonical Ubuntu rules documented in this Preface.
+
+The original Update Part 59 documentation also records that the BusyBox 21-case POSIX regression suite and three additional near-miss rewrite cases passed after the modified BLOCK1 precedence concept was introduced.
+
+This provided additional evidence that deterministic rewrite precedence could be incorporated without disrupting the earlier POSIX operator-preserving behavior.
+
+The broader portability objective was to reuse the architecture while respecting the distinct capabilities and restrictions of each operating system.
+
+---
+
+### 12. Relationship to Phase 4a.1.2, Phase 4a.1.3, and Phase 4a.1.4
+
+#### 12.1 Phase 4a.1.2: Contract Engineering and Qualification
+
+Phase 4a.1.2 established the contract rules governing remediation-family selection.
+
+Its primary objectives included:
+
+1. Defining deterministic rewrite behavior.
+2. Defining POSIX idempotency cleanup mappings.
+3. Defining operator-preserving retry semantics.
+4. Establishing precedence between competing remediation families.
+5. Qualifying GPT-5.6 Sol against representative test contexts.
+6. Preserving historical regression evidence.
+7. Testing contract stability under increasingly complex command structures.
+
+The 41-case Ubuntu qualification and subsequent legacy regressions provided evidence that GPT-5.6 Sol could follow the established precedence rules under the supplied test conditions.
+
+The later Ubuntu POSIX regression suite expanded to 47 contexts, adding additional coverage for zero-exit-status stderr and shell-structure boundary cases.
+
+The final Phase 4a.1.2 qualification activity introduces the stress-tester schema mutator.
+
+This mutator is intended to generate controlled command variations from a curated set of representative Ubuntu seed contexts.
+
+The planned corpus consists of:
+
+- 25 original seed contexts.
+- Six command mutations per seed.
+- 150 generated mutations.
+- 175 total contexts after contextualization.
+
+The mutator generates command variations only.
+
+The corresponding stdout, stderr, exit status, and other execution evidence must be constructed and reviewed separately.
+
+This prevents the mutator from fabricating execution evidence that contradicts actual Bash behavior.
+
+The resulting corpus is intended to challenge contract stability under controlled command-shape variation.
+
+#### 12.2 Phase 4a.1.3: Real-Life Remediation Testing
+
+Phase 4a.1.3 moves beyond synthetic execution contexts.
+
+The objective is to test actual command execution and remediation through the existing infrastructure automation pipeline.
+
+Representative cases from the corrected seed and mutation corpus will be selected for real-life testing on a fresh Ubuntu instance.
+
+The tests will use isolated filesystem paths and controlled preconditions.
+
+Actual execution evidence will be captured, including:
+
+- stdout.
+- stderr.
+- Exit status.
+- Command execution behavior.
+- Cleanup results.
+- Retry results.
+- Final remediation outcome.
+
+This phase will also require reviewing the module2f stderr-whitelist heuristics.
+
+The whitelist must correctly distinguish meaningful failure diagnostics from harmless stderr so that appropriate failures reach the AI/MCP-LLM remediation hook.
+
+A particularly important category involves commands that return exit status zero while producing meaningful stderr from an earlier failed segment.
+
+These cases are directly relevant to the module2f heuristic architecture.
+
+Real-life testing will also provide evidence about filesystem safety, including situations where permitted cleanup fails because a directory contains files.
+
+Such failures must not cause destructive cleanup escalation.
+
+#### 12.3 Phase 4a.1.4: Iterative LLM Remediation
+
+The three-stage precedence architecture was designed with future iterative LLM execution in mind.
+
+However, the historical Phase 4a.1.2 qualification tests evaluated individual action plans.
+
+Phase 4a.1.4 will implement the control flow required to execute successive remediation stages.
+
+The intended iterative process is:
+
+1. Capture the original command and execution evidence.
+2. Invoke the LLM with the applicable OS contract.
+3. Select the highest-priority authorized remediation family.
+4. Execute the returned action plan.
+5. Capture fresh execution evidence.
+6. Determine whether remediation succeeded.
+7. If unresolved, invoke the LLM again using the updated execution context.
+8. Continue within an explicitly bounded retry policy.
+9. Return success, fallback, or failure according to the resulting execution state.
+
+The iterative controller must preserve the established precedence rules.
+
+It must not combine unrelated remediation families into a speculative multi-stage repair script.
+
+Instead, each LLM invocation evaluates the current execution state.
+
+A deterministic rewrite may eliminate the original failure entirely.
+
+A POSIX idempotency cleanup may resolve a subsequent resource conflict.
+
+An OS-signaled recovery operation may become applicable only after those earlier issues have been addressed.
+
+The architecture therefore allocates remediation responsibility across successive bounded decisions rather than delegating unrestricted control to the LLM.
+
+#### 12.4 Cleanup-and-Retry Execution Semantics
+
+The existing module2f `cleanup_and_retry` implementation distinguishes between cleanup execution and retry execution.
+
+**Cleanup is best effort.**
+
+A cleanup command may fail without immediately aborting the remediation action.
+
+This accommodates cases where cleanup failure does not necessarily mean the subsequent retry cannot succeed.
+
+**Retry execution is strictly evaluated.**
+
+A retry command returning a nonzero exit status or nonempty stderr causes the current remediation attempt to fail under the existing implementation.
+
+This behavior is intentional, although the current retry path does not independently classify harmless versus meaningful stderr.
+
+Phase 4a.1.4 may introduce contract-aware stderr classification to improve this distinction.
+
+The existing whitelist and a proposed LLM-assisted stderr classifier could initially operate alongside one another for comparison.
+
+Any eventual replacement of the whitelist would require separate qualification evidence.
+
+The iterative controller must also preserve the distinction between an unsuccessful remediation attempt and an unsafe cleanup escalation.
+
+A failed cleanup does not authorize the LLM to broaden the cleanup operation.
+
+#### 12.5 Execution-Side Safety and Forensic Traceability
+
+The contract constrains the LLM's proposed remediation plan.
+
+However, contract compliance and execution safety are separate concerns.
+
+A cleanup command may conform to a permitted remediation family while still requiring validation against the actual filesystem state.
+
+For example, a resource conflict may involve an existing directory containing files.
+
+The permitted empty-directory cleanup must not be replaced by recursive deletion merely to make the retry succeed.
+
+The execution system must preserve the safety boundary even when the remediation attempt ultimately fails.
+
+The future hardening work should also ensure that cleanup and retry command-list elements are validated before being passed to SSH execution.
+
+Forensic traceability should preserve the association between:
+
+- Original command.
+- Original execution context.
+- Selected LLM action.
+- Cleanup commands.
+- Retry commands.
+- Cleanup execution results.
+- Retry execution results.
+- Subsequent LLM invocations.
+- Final remediation outcome.
+
+These requirements support the broader objective of making remediation bounded, observable, and auditable.
+
+---
+
+### 13. Architectural Lessons Learned
+
+#### 13.1 Correct Rules Are Not Sufficient Without Correct Precedence
+
+The Ubuntu qualification demonstrated that individually reasonable remediation rules can still produce incorrect action selection when their interactions are ambiguous.
+
+The LLM must determine not only which failure conditions are present but also which remediation family has priority.
+
+This is why BLOCK1 and the subsequent precedence patches were necessary.
+
+The architecture requires an explicit ordering between deterministic rewrite, POSIX idempotency, and OS-signaled remediation.
+
+#### 13.2 Diagnostic Salience Can Compete with Contract Priority
+
+The failures that motivated Patches B and C demonstrated that prominent OS-signaled stderr messages could interfere with the intended remediation decision.
+
+Repository and network diagnostics were sometimes given excessive influence even when a higher-priority remediation family applied.
+
+The corrective patches reinforced the intended precedence ordering.
+
+This illustrates an important contract-engineering principle:
+
+**The presence of a recognizable error signal must not automatically determine the remediation action when higher-priority contract rules apply.**
+
+#### 13.3 Shell Structure Is Part of the Contract
+
+POSIX operators are not merely formatting characters.
+
+They determine execution order, conditional behavior, data flow, and the meaning of a retry.
+
+A remediation plan that changes operators or discards required command-substitution wrappers may alter the user's original command semantics.
+
+Therefore, operator preservation is a core contract requirement.
+
+This applies to both deterministic rewriting and POSIX idempotency remediation.
+
+#### 13.4 Deterministic Remediation Requires Bounded Authority
+
+The architecture deliberately avoids unrestricted LLM-generated shell repair.
+
+The model must select among explicitly authorized remediation families and preserve the original command's intended structure.
+
+Cleanup must remain minimal and resource-scoped.
+
+##### 13.4.1 GLOBAL_RULES Cleanup Safety and POSIX Idempotency Protection
+
+During the subsequent Phase 4a.1.2 stress-tester schema-mutator development, the original Ubuntu seed contexts were reviewed and refined to more closely reflect realistic Bash execution behavior.
+
+This review identified an important safety consideration involving POSIX idempotency cleanup.
+
+For example, when `mkdir` fails because a directory already exists, the remediation contract may authorize an empty-directory cleanup using `rmdir` before retrying the original command.
+
+However, the existing directory may contain files or other resources that must not be destroyed merely to make the retry succeed.
+
+The original GLOBAL_RULES cleanup section already established important safety restrictions, requiring cleanup commands to be safe, minimal, and directly related to the reported failure.
+
+To make the filesystem safety boundary more explicit, an additional **POSIX Cleanup Safety Invariant** was introduced into `GLOBAL_RULES` in `ai_gateway_service.py`.
+
+The following code shows the existing cleanup rules followed by the newly introduced invariant.
+
+```python
+                # ============================================================
+                # CLEANUP RULES
+                # Revision 6.5 "- Cleanup commands MUST NOT attempt to perform the original high-level goal (such as installing a package or starting a service).\n"
+                # ============================================================
+                "Cleanup rules:\n"
+                "- The \"cleanup\" field MUST be a list of literal shell commands.\n"
+                "- Cleanup commands MUST be safe, minimal, and directly related to resolving the failure.\n"
+                "- Cleanup commands MUST NOT include vague instructions or commentary.\n"
+                "- Cleanup commands MUST NOT include dangerous operations.\n\n"
+                "- Cleanup commands MUST NOT attempt to perform the original high-level goal (such as installing a package or starting a service).\n"
+                # ============================================================
+                # POSIX CLEANUP SAFETY INVARIANT
+                # Prevent destructive escalation during idempotency cleanup.
+                # Explicit OS-signaled recovery sequences remain permitted.
+                # ============================================================
+                "POSIX cleanup safety invariant:\n"
+                "- POSIX idempotency cleanup MUST remain limited to the exact resource and operation authorized by the applicable remediation rule.\n"
+                "- POSIX idempotency cleanup MUST NOT recursively delete a directory or its contents to resolve an existing-resource conflict.\n"
+                "- For an existing-directory conflict, only the explicitly permitted empty-directory removal using 'rmdir' MAY be used.\n"
+                "- POSIX idempotency cleanup MUST NOT broaden the target scope, introduce wildcards, or remove unrelated filesystem objects.\n"
+                "- If permitted POSIX idempotency cleanup fails, the LLM MUST NOT escalate to a more destructive cleanup operation.\n"
+                "- This restriction does NOT prohibit explicitly authorized OS-signaled deterministic remediation sequences defined by the applicable OS-specific contract.\n\n"
+```
+
+##### 13.4.2 Why the POSIX Cleanup Safety Invariant Matters
+
+The new invariant establishes several explicit restrictions:
+
+1. **Resource-scoped cleanup:** Cleanup must remain limited to the exact resource authorized by the applicable remediation rule.
+2. **No recursive directory deletion:** POSIX idempotency cleanup must not recursively remove a directory or its contents.
+3. **Empty-directory removal only:** Existing-directory conflicts may use the explicitly permitted `rmdir` operation, which does not remove nonempty directories.
+4. **No cleanup expansion:** Wildcards, broader target paths, and unrelated filesystem deletion are prohibited.
+5. **No destructive escalation:** If permitted cleanup fails, the LLM must not substitute a more destructive operation merely to force successful remediation.
+
+These restrictions reinforce the central principle that **successful command execution must never take precedence over the integrity of existing filesystem resources**.
+
+For example, if an existing directory contains files, the permitted `rmdir` cleanup fails without removing those files.
+
+The existing `module2f` cleanup-and-retry implementation treats cleanup execution as best effort.
+
+Therefore, a failed cleanup does not automatically abort the subsequent retry.
+
+If the conflicting directory remains, the retried `mkdir` may fail again, causing the current remediation attempt to be classified as unsuccessful.
+
+The future Phase 4a.1.4 iterative controller may perform additional bounded LLM invocations, but those invocations must not escalate to destructive cleanup outside the authorized contract.
+
+If the conflict cannot be resolved safely, the remediation process must eventually return failure rather than violate the filesystem safety boundary.
+
+##### 13.4.3 Preserving Explicitly Authorized OS-Signaled Remediation
+
+An important distinction must be preserved between POSIX idempotency cleanup and OS-signaled remediation.
+
+Some OS-signaled recovery procedures require narrowly scoped filesystem cleanup to repair package-manager state.
+
+For example, Ubuntu package-manager recovery may authorize specific cleanup operations involving temporary package metadata or download directories.
+
+These operations are governed by the applicable Ubuntu OS-signaled remediation rules.
+
+Consequently, the new POSIX safety invariant deliberately does not prohibit all recursive cleanup operations across every remediation family.
+
+Instead, it prohibits recursive deletion as an unauthorized substitute for POSIX idempotency cleanup.
+
+This distinction preserves the established three-stage remediation architecture:
+
+1. Deterministic command rewriting.
+2. POSIX idempotency remediation.
+3. OS-signaled remediation.
+
+Each remediation family retains its own authorization and safety constraints.
+
+The new invariant therefore strengthens POSIX cleanup safety without intentionally changing the established OS-signaled recovery rules.
+
+##### 13.4.4 Qualification and Implementation Boundaries
+
+The POSIX Cleanup Safety Invariant was introduced after the original Ubuntu 41-case qualification, during the subsequent mutator-seed refinement work.
+
+It was committed separately so that any behavioral changes could be traced to the new contract addition.
+
+The original Ubuntu 47-context POSIX regression suite was then used to examine whether the additional safety wording affected established cleanup and retry behavior.
+
+The initial regression review found no obvious destructive cleanup escalation or unauthorized recursive directory deletion in the generated action plans.
+
+However, the new invariant must still be evaluated during the final mutation qualification and subsequent real-life testing.
+
+An additional implementation distinction is important.
+
+**Contract-level safety restrictions constrain what the LLM is instructed to propose, but they do not independently enforce execution safety.**
+
+Future execution-side hardening should validate cleanup command scope and permitted operations before executing LLM-generated commands through SSH.
+
+This will provide an additional protection boundary beyond model adherence to the contract.
+
+The objective is not to force every command to succeed.
+
+The objective is to resolve failures when the contract provides a safe and deterministic remediation path.
+
+When such a path is unavailable, fallback or failure is preferable to uncontrolled system mutation.
+
+#### 13.5 Qualification Must Distinguish Model Behavior from Fixture Realism
+
+The original Ubuntu suites provided valuable evidence about GPT-5.6 Sol's adherence to the contract.
+
+However, the later mutator-seed review identified execution-evidence inconsistencies in some historical fixtures.
+
+This distinction is important.
+
+Synthetic test contexts can be useful for isolating contract-rule interactions.
+
+They do not necessarily establish that the same command and diagnostic combination would occur during real execution.
+
+The final mutation corpus and Phase 4a.1.3 real-life tests are intended to strengthen this evidence by introducing more realistic execution contexts.
+
+The original historical suites remain preserved rather than being rewritten retroactively.
+
+#### 13.6 Greater Model Capability Does Not Guarantee Greater Contract Adherence
+
+The subsequent GPT-6.2 Sol qualification effort demonstrated that a model with greater general reasoning capability does not necessarily produce more reliable adherence to a narrowly constrained remediation contract.
+
+GPT-5.6 Sol remained the qualified baseline after GPT-6.2 Sol exhibited unstable remediation-family selection and other contract violations.
+
+This reinforces the importance of evaluating models against the actual contract workload rather than relying on general model capability alone.
+
+The precedence architecture therefore remains an important qualification target for any future model replacement.
+
+---
+
+### 14. Architectural Conclusions
+
+Preface Update 13.1 documents a significant extension of the POSIX idempotency and operator-preserving retry architecture originally established in Preface Update 12.
+
+The Ubuntu implementation introduced explicit precedence between three remediation families:
+
+1. **Deterministic command rewriting.**
+2. **POSIX shell-level idempotency remediation.**
+3. **OS-signaled remediation.**
+
+BLOCK1 established deterministic rewrite precedence.
+
+BLOCK2 defined the Ubuntu POSIX cleanup mappings.
+
+BLOCK3 preserved the operator-specific retry behavior established in the original POSIX design.
+
+Patches A, B, and C subsequently resolved rule-interaction failures involving valid command substitutions, deterministic rewrites, idempotency, and OS-signaled diagnostics.
+
+The historical Ubuntu 41-case qualification suite passed after these refinements.
+
+The original regression suites also retained their expected behavior, apart from one documented intentional improvement in deterministic command rewriting.
+
+Together, these results provided evidence that GPT-5.6 Sol could follow the staged remediation-precedence contract under the supplied test conditions.
+
+The architecture's central principle is straightforward:
+
+**The LLM must address the highest-priority applicable failure family first, preserve the original command's execution semantics, and defer lower-priority remediation until subsequent execution evidence justifies it.**
+
+This approach deliberately separates deterministic contract adherence from unrestricted agentic behavior.
+
+The LLM is not authorized to invent arbitrary cleanup scripts, broaden filesystem deletion, or combine speculative remediation operations merely to force success.
+
+Instead, it operates within explicitly defined remediation families, precedence rules, cleanup boundaries, and retry semantics.
+
+The remaining development challenge is to extend the qualified single-invocation behavior into realistic and iterative execution.
+
+The Phase 4a.1.2 schema mutator will provide additional command-variance qualification.
+
+Phase 4a.1.3 will test representative cases against real Ubuntu execution environments.
+
+Phase 4a.1.4 will implement bounded iterative LLM remediation using fresh execution evidence across successive action plans.
+
+These phases build upon the existing contract architecture rather than replacing it.
+
+**The long-term objective is a remediation system that is deterministic where the contract permits determinism, bounded where recovery is uncertain, and auditable throughout the complete execution lifecycle.**
+
+---
+
+**Historical source:** README.md (Part 1), Update Part 59, “Porting the POSIX idempotency + multi-segment support to Ubuntu.”
+
+**Foundational architecture:** README.md (Part 1), Preface Update 12, “GPT-5.6-Sol POSIX Idempotency + Multi-Segment Operator-Preserving Retry Design.”
+
+**Continuation:** README_PART2.md, Preface Update 13.1, “Deterministic Rewrite, POSIX Idempotency, and OS-Signaled Remediation Precedence Architecture.”
+
+**Implementation references:** `ai_gateway_service.py`, `GLOBAL_RULES`, Ubuntu domain primitives, `module2f`, and the Phase 4a.1.2 LLM contract stress tester.
+
+---
+
+**End of Preface Update 13.1**
 
 
 
