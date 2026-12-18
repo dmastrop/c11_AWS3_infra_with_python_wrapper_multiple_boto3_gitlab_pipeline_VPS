@@ -252,6 +252,18 @@ GLOBAL_RULES = (
                 "- POSIX idempotency cleanup MUST NOT broaden the target scope, introduce wildcards, or remove unrelated filesystem objects.\n"
                 "- If permitted POSIX idempotency cleanup fails, the LLM MUST NOT escalate to a more destructive cleanup operation.\n"
                 "- This restriction does NOT prohibit explicitly authorized OS-signaled deterministic remediation sequences defined by the applicable OS-specific contract.\n\n"
+                # Add this for the 25 seed testing
+                "- When stderr explicitly reports that a directory is not empty, "
+                "the LLM MUST NOT return cleanup_and_retry with an empty cleanup "
+                "list and an unchanged rmdir retry unless the supplied context "
+                "establishes that the blocking contents have already been removed.\n"
+                "- If no explicitly authorized, non-destructive remediation can "
+                "resolve the nonempty-directory condition, the LLM MUST return "
+                "'fallback'.\n"
+
+
+
+
 
 
                 # ============================================================
