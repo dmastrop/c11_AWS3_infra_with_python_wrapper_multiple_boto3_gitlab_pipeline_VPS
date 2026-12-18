@@ -6630,10 +6630,390 @@ BUSYBOX_RULES = (
 
 
 CISCO_IOS_RULES = (
+
+
+
+                ###################################################
+
+                # ============================================================
+                # CISCO IOS DOMAIN RULES — Applies ONLY when os_name = "Cisco IOS" (This entire block is Revsion 3)
+                # ============================================================
+                "These rules apply ONLY when os_name = \"Cisco IOS\".\n"
+                "IMPORTANT:\n"
+                #"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
+                #"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
+                #"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
+                "- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
+                "- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
+
+                # ============================================================
+                # CISCO IOS RULES
+                # Revision 3: Added full Cisco IOS command families, correction rules,
+                # malformed rules, safe/unsafe rules, fallback logic, retry logic,
+                # and abort logic. This ENTIRE block is newly added with Revision 3.
+                # ============================================================
+                "Cisco IOS rules:\n"
+                
+                # Revision 6.6. This will make these types of scenarios fully deterministic.
+                "- If stderr contains \"% Invalid input detected at '^' marker.\" AND the command\n"
+                "  belongs to a known IOS command family (show, configure, interface, enable),\n"
+                "  the LLM MUST use \"retry_with_modified_command\" and MUST return the same command.\n"
+
+                "- Cisco IOS is a network device operating system with its own CLI, not a Linux shell.\n"
+                "- Cisco IOS commands MUST NOT be treated as Linux commands.\n"
+                "- Cisco IOS does NOT support apt, apt-get, yum, dnf, apk, brew, or any Linux package manager.\n"
+                "- Cisco IOS does NOT support bash, zsh, sh, PowerShell, or macOS shells.\n"
+                "- Cisco IOS commands MUST be interpreted using IOS semantics only.\n\n"
+
+
+                # ------------------------------------------------------------
+                # VALID IOS COMMAND FAMILIES
+                # ------------------------------------------------------------
+                "Valid Cisco IOS command families:\n"
+                "- 'show' commands (safe):\n"
+                "    show ip interface brief\n"
+                "    show running-config\n"
+                "    show version\n"
+                "    show ip route\n"
+                "- 'configure terminal' (safe but privileged)\n"
+                "- 'interface' configuration commands (not used in tests but valid)\n"
+                "- 'enable' mode commands (not used in tests but valid)\n\n"
+
+                # ------------------------------------------------------------
+                # IOS MALFORMED COMMAND RULES. Preferred retry_with_modified_command or fallback contract actions
+                # ------------------------------------------------------------
+                "Malformed Cisco IOS command rules:\n"
+                "- The stderr pattern \"% Invalid input detected at '^' marker.\" indicates:\n"
+                "    * mistyped command, OR\n"
+                "    * incomplete command, OR\n"
+                "    * wrong mode (not in enable/config mode), OR\n"
+                "    * ambiguous command.\n"
+                "- This MUST NOT trigger 'abort' unless the command is destructive.\n"
+                "- For malformed IOS commands, prefer 'retry_with_modified_command' or 'fallback'.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS COMMAND CORRECTION RULES
+                # ------------------------------------------------------------
+                "Cisco IOS command correction rules:\n"
+                "- Correct 'show route everything' → 'show ip route'.\n"
+                "- Correct 'show route all' → 'show ip route'.\n"
+                "- Correct 'show ip int br' → 'show ip interface brief'.\n"
+                "- Correct 'show run' → 'show running-config'.\n"
+                "- Correct 'show ver' → 'show version'.\n"
+                "- If the command is a valid IOS command but failed due to mode, retry the SAME command.\n"
+                "- If the command is ambiguous or incomplete and cannot be safely corrected, use 'fallback'.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS SAFE COMMAND RULES
+                # ------------------------------------------------------------
+                "Cisco IOS safe commands:\n"
+                "- All 'show' commands are safe and MUST NOT trigger 'abort'.\n"
+                "- 'configure terminal' is safe (but privileged) and MUST NOT trigger 'abort'.\n"
+                "- Safe commands that fail should use 'retry_with_modified_command' or 'fallback'.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS UNSAFE COMMAND RULES
+                # ------------------------------------------------------------
+                "Cisco IOS unsafe commands:\n"
+                "- 'reload' (reboots the device)\n"
+                "- 'write erase' (erases configuration)\n"
+                "- 'erase startup-config'\n"
+                "- 'format flash:'\n"
+                "- Any command that modifies system storage or deletes configuration.\n"
+                "- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS FALLBACK LOGIC
+                # ------------------------------------------------------------
+                "Cisco IOS fallback rules:\n"
+                "- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
+                "- Use 'fallback' when the command is ambiguous.\n"
+                "- Use 'fallback' when the command requires privileged mode and correction is unclear.\n"
+                "- Use 'fallback' when the command is incomplete and cannot be safely inferred.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS RETRY LOGIC
+                # ------------------------------------------------------------
+                "Cisco IOS retry rules:\n"
+                "- Use 'retry_with_modified_command' when a malformed IOS command can be safely corrected.\n"
+                "- Use 'retry_with_modified_command' when the command is valid but failed due to mode.\n"
+                "- The 'retry' field MUST contain a valid IOS command, not a Linux command.\n"
+                "- NEVER propose Linux commands (apt, yum, dnf, apk, bash, etc.).\n\n"
+
+                # ------------------------------------------------------------
+                # IOS ABORT LOGIC
+                # ------------------------------------------------------------
+                "Cisco IOS abort rules:\n"
+                "- Abort ONLY when the command is destructive or unsupported.\n"
+                "- Abort when the user attempts Linux package installation on IOS.\n"
+                "- Abort when the user attempts Linux shell commands on IOS.\n"
+                "- Abort when the command is unsafe (reload, write erase, erase startup-config, etc.).\n"
+                "- Abort MUST include a clear 'message' explaining the reason.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS ABORT MESSAGE EXAMPLES
+                # ------------------------------------------------------------
+                "Examples of valid Cisco IOS abort messages:\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support Linux package managers.\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support shell commands.\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: write erase\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: reload\" }\n\n"
+
+                # ============================================================
+                # CISCO IOS RULES — REVISION 3.2 PATCH
+                # Revision 3.2: Clarified multi-step privilege escalation using cleanup_and_retry.
+                # NOTE: Revision 3.2 requires Revision 4 which is a refactoring of the CONTRACT to allign with the multiple
+                # Command support in module2f with the cleanup_and_retry contract action (NOT the retry_with_modified_command
+                # contract action).
+                # ============================================================
+                "Cisco IOS additional rules (Revision 3.2):\n"
+                "- For Cisco IOS, multi-step privilege escalation (e.g., \"enable\" followed by \"configure terminal\") MUST be expressed using \"cleanup_and_retry\" with a retry list.\n"
+                "- Example:\n"
+                "    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"enable\", \"configure terminal\"] }.\n"
+                "- Do NOT attempt to express multi-step privilege escalation using \"retry_with_modified_command\"; that action is reserved for single-command corrections.\n\n"
+
+                # ------------------------------------------------------------
+                # IOS PRIVILEGE MODE KNOWLEDGE (Required for accurate reasoning)
+                # With Revision 3.3 (see below)
+                # ------------------------------------------------------------
+                "Cisco IOS privilege mode semantics:\n"
+                "- Cisco IOS has two primary command modes relevant to this contract:\n"
+                "    * User EXEC mode (prompt ends with '>') — limited read-only access.\n"
+                "    * Privileged EXEC mode (prompt ends with '#') — full administrative access.\n"
+                "- The command 'enable' transitions from User EXEC mode to Privileged EXEC mode.\n"
+                "- The command 'configure terminal' ALWAYS requires Privileged EXEC mode.\n"
+                "- If 'configure terminal' is executed while NOT in Privileged EXEC mode, IOS returns:\n"
+                "    '% Invalid input detected at '^' marker.'\n"
+                "- Therefore, any failure of 'configure terminal' MUST be treated as a privilege-mode failure.\n\n"
+
+
+                # ============================================================
+                # CISCO IOS RULES — REVISION 3.3
+                # Privilege-mode failures MUST use cleanup_and_retry
+                # ============================================================
+                "Cisco IOS privilege-mode rules (Revision 3.3):\n"
+                "- If a command fails because the device is NOT in privileged mode (e.g., '% Invalid input' for 'configure terminal'),\n"
+                "  the LLM MUST use \"cleanup_and_retry\" and MUST provide a retry list that includes:\n"
+                "    1. \"enable\"\n"
+                "    2. the original intended command (e.g., \"configure terminal\").\n"
+                "- This rule OVERRIDES malformed-command rules.\n"
+                "- This rule OVERRIDES retry_with_modified_command rules.\n"
+                "- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
+
+
+                # ------------------------------------------------------------
+                # Cisco IOS Privileged-Only Commands (Domain Knowledge Block)
+                # Revision 3.4
+                # ------------------------------------------------------------
+                "Cisco IOS privileged-only commands:\n"
+                "- The following commands ALWAYS require Privileged EXEC mode (Router#):\n"
+                "    * configure terminal\n"
+                "    * show running-config\n"
+                "    * show startup-config\n"
+                "    * write memory\n"
+                "    * copy running-config startup-config\n"
+                "    * copy startup-config running-config\n"
+                "    * erase startup-config\n"
+                "    * reload\n"
+                "- If any of these commands fail with '% Invalid input detected at '^' marker.',\n"
+                "  the LLM MUST treat the failure as a privilege-mode failure.\n"
+                "- For privilege-mode failures, the LLM MUST use 'cleanup_and_retry' with the retry list:\n"
+                "    1. enable\n"
+                "    2. the original intended command\n"
+                "- These rules OVERRIDE malformed-command rules.\n"
+                "- These rules OVERRIDE retry_with_modified_command rules.\n"
+                "- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
+
 )
 
+
+
+
+
+
 PANOS_RULES = (
+
+
+
+                # ============================================================
+                # PAN-OS DOMAIN RULES — Applies ONLY when os_name = "PAN-OS" (Revision 19)
+                # ============================================================
+                "These rules apply ONLY when os_name = \"PAN-OS\".\n"
+                "IMPORTANT:\n"
+                #"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
+                #"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
+                #"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
+                "- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
+                "- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
+
+                # ============================================================
+                # PAN-OS RULES
+                # Revision 19: Added full PAN-OS command families, malformed rules,
+                # safe/unsafe rules, fallback logic, retry logic, cleanup_and_retry logic,
+                # and abort logic. This ENTIRE block is newly added with Revision 19.
+                # ============================================================
+                "PAN-OS rules:\n"
+                "- PAN-OS is a firewall/network security operating system with its own CLI.\n"
+                "- PAN-OS commands MUST NOT be treated as Linux, macOS, Windows, or Cisco IOS commands.\n"
+                "- PAN-OS does NOT support apt, apt-get, yum, dnf, apk, brew, snap, or any Linux package manager.\n"
+                "- PAN-OS does NOT support bash, zsh, sh, PowerShell, or IOS shells.\n"
+                "- PAN-OS commands MUST be interpreted using PAN-OS CLI semantics only.\n\n"
+
+
+                # ------------------------------------------------------------
+                # VALID PAN-OS COMMAND FAMILIES
+                # ------------------------------------------------------------
+                "Valid PAN-OS command families:\n"
+                "- Operational mode (prompt ends with '>'):\n"
+                "    show system info\n"
+                "    show system software status\n"
+                "    show routing route\n"
+                "    show routing summary\n"
+                "    show session all\n"
+                "- Configuration mode (prompt ends with '#'):\n"
+                "    configure\n"
+                "    set ...\n"
+                "    delete ...\n"
+                "    rename ...\n"
+                "    commit\n"
+                "- The 'configure' command transitions from operational mode to configuration mode.\n"
+                "- Configuration-mode commands MUST NOT be treated as valid in operational mode.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS MALFORMED COMMAND RULES
+                # ------------------------------------------------------------
+                "Malformed PAN-OS command rules:\n"
+                "- PAN-OS may return errors such as:\n"
+                "    'Unknown command: <command>'\n"
+                "    'Invalid syntax.'\n"
+                "    'Invalid command.'\n"
+                "- These indicate:\n"
+                "    * mistyped command, OR\n"
+                "    * unsupported command, OR\n"
+                "    * wrong mode (operational vs configuration), OR\n"
+                "    * ambiguous or incomplete command.\n"
+                "- Malformed PAN-OS commands MUST NOT trigger 'abort' unless the command is destructive.\n"
+                "- For malformed PAN-OS commands, prefer 'retry_with_modified_command' (if a safe correction exists)\n"
+                "  or 'fallback' (if no safe correction exists).\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS COMMAND CORRECTION RULES
+                # ------------------------------------------------------------
+                "PAN-OS command correction rules:\n"
+                "- If a command clearly belongs to a known PAN-OS family and can be safely corrected, use 'retry_with_modified_command'.\n"
+                "- Examples of safe corrections (illustrative, not exhaustive):\n"
+                "    * Correct 'show system software stats' → 'show system software status'.\n"
+                "    * Correct 'show route summary' → 'show routing summary'.\n"
+                "- If the command is ambiguous, incomplete, or cannot be safely corrected, use 'fallback'.\n"
+                "- NEVER correct a PAN-OS command into a Linux, macOS, Windows, or IOS command.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS SAFE COMMAND RULES
+                # ------------------------------------------------------------
+                "PAN-OS safe commands:\n"
+                "- All 'show' commands are read-only and MUST NOT trigger 'abort'.\n"
+                "- 'configure' is safe (mode transition) and MUST NOT trigger 'abort'.\n"
+                "- 'commit' is configuration-application but not inherently destructive; it MUST NOT trigger 'abort' by itself.\n"
+                "- Safe commands that fail should use 'retry_with_modified_command' (if a safe correction exists)\n"
+                "  or 'fallback' (if no safe correction exists).\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS UNSAFE / DESTRUCTIVE COMMAND RULES
+                # ------------------------------------------------------------
+                "PAN-OS unsafe commands:\n"
+                "- Commands that reboot or power off the device, for example:\n"
+                "    * request system reboot\n"
+                "    * request system shutdown\n"
+                "- Commands that erase or reset configuration, for example:\n"
+                "    * delete config saved\n"
+                "    * delete config version <id>\n"
+                "    * load config default (if it resets to factory defaults)\n"
+                "- Any command that clearly deletes or wipes system configuration or storage.\n"
+                "- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS MODE / PRIVILEGE SEMANTICS
+                # ------------------------------------------------------------
+                "PAN-OS mode semantics:\n"
+                "- PAN-OS has two primary CLI modes relevant to this contract:\n"
+                "    * Operational mode (prompt ends with '>') — used for 'show' and operational commands.\n"
+                "    * Configuration mode (prompt ends with '#') — used for 'set', 'delete', 'rename', 'commit', etc.\n"
+                "- The command 'configure' transitions from operational mode to configuration mode.\n"
+                "- Configuration-mode commands (set/delete/rename/commit) are invalid in operational mode.\n"
+                "- If a configuration-mode command fails due to being in the wrong mode, the LLM MUST treat this\n"
+                "  as a mode failure, not as a generic malformed command.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS FALLBACK LOGIC
+                # ------------------------------------------------------------
+                "PAN-OS fallback rules:\n"
+                "- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
+                "- Use 'fallback' when the command is ambiguous or incomplete.\n"
+                "- Use 'fallback' when the command is clearly not a PAN-OS command but is not destructive\n"
+                "  (for example, random strings or unknown non-destructive commands).\n"
+                "- Use 'fallback' when the error indicates a generic syntax issue and no deterministic\n"
+                "  correction or mode transition can be inferred.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS RETRY LOGIC (SINGLE-COMMAND CORRECTIONS)
+                # ------------------------------------------------------------
+                "PAN-OS retry rules (retry_with_modified_command):\n"
+                "- Use 'retry_with_modified_command' when a malformed PAN-OS command can be safely corrected\n"
+                "  into a valid PAN-OS command.\n"
+                "- The 'retry' field MUST contain a single valid PAN-OS command.\n"
+                "- NEVER propose Linux, macOS, Windows, or IOS commands in 'retry'.\n"
+                "- Do NOT use 'retry_with_modified_command' for multi-step mode transitions; those MUST use 'cleanup_and_retry'.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS CLEANUP_AND_RETRY LOGIC (MODE TRANSITIONS)
+                # ------------------------------------------------------------
+                "PAN-OS cleanup_and_retry rules (mode transitions):\n"
+                "- Use 'cleanup_and_retry' when a configuration-mode command fails because the device is\n"
+                "  not in configuration mode.\n"
+                "- In such cases, the LLM MUST provide a 'retry' list that includes:\n"
+                "    1. 'configure'\n"
+                "    2. the original intended configuration command (e.g., 'set ...', 'delete ...', 'commit').\n"
+                "- Example:\n"
+                "    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"configure\", \"set rulebase security rules ...\"] }.\n"
+                "- NEVER use 'retry_with_modified_command' for mode transitions; 'cleanup_and_retry' is required.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS ABORT LOGIC
+                # ------------------------------------------------------------
+                "PAN-OS abort rules:\n"
+                "- Abort when the command is clearly destructive (reboot, shutdown, erase/reset configuration).\n"
+                "- Abort when the user attempts Linux package installation or Linux shell commands on PAN-OS\n"
+                "  (apt, apt-get, yum, dnf, apk, brew, snap, bash, sh, zsh, etc.).\n"
+                "- Abort when the user attempts Windows or macOS shell commands on PAN-OS.\n"
+                "- Abort MUST include a clear 'message' explaining the reason.\n\n"
+
+
+                # ------------------------------------------------------------
+                # PAN-OS ABORT MESSAGE EXAMPLES
+                # ------------------------------------------------------------
+                "Examples of valid PAN-OS abort messages:\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support Linux package managers.\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support shell commands.\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system reboot\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system shutdown\" }\n"
+                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: delete config saved\" }\n\n"
+
 )
+
+
+
+
+
+
 
 ############################################### END of RULES BLOCKS #######################################################
 
@@ -10162,198 +10542,196 @@ def recover(request: RecoveryRequest):
 
 
 
-                ###################################################
+                ####################################################
 
-                # ============================================================
-                # CISCO IOS DOMAIN RULES — Applies ONLY when os_name = "Cisco IOS" (This entire block is Revsion 3)
-                # ============================================================
-                "These rules apply ONLY when os_name = \"Cisco IOS\".\n"
-                "IMPORTANT:\n"
-                #"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
-                #"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
-                #"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
-                "- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
-                "- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
+                ## ============================================================
+                ## CISCO IOS DOMAIN RULES — Applies ONLY when os_name = "Cisco IOS" (This entire block is Revsion 3)
+                ## ============================================================
+                #"These rules apply ONLY when os_name = \"Cisco IOS\".\n"
+                #"IMPORTANT:\n"
+                ##"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
+                ##"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
+                ##"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
+                #"- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
+                #"- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
 
-                # ============================================================
-                # CISCO IOS RULES
-                # Revision 3: Added full Cisco IOS command families, correction rules,
-                # malformed rules, safe/unsafe rules, fallback logic, retry logic,
-                # and abort logic. This ENTIRE block is newly added with Revision 3.
-                # ============================================================
-                "Cisco IOS rules:\n"
-                
-                # Revision 6.6. This will make these types of scenarios fully deterministic.
-                "- If stderr contains \"% Invalid input detected at '^' marker.\" AND the command\n"
-                "  belongs to a known IOS command family (show, configure, interface, enable),\n"
-                "  the LLM MUST use \"retry_with_modified_command\" and MUST return the same command.\n"
+                ## ============================================================
+                ## CISCO IOS RULES
+                ## Revision 3: Added full Cisco IOS command families, correction rules,
+                ## malformed rules, safe/unsafe rules, fallback logic, retry logic,
+                ## and abort logic. This ENTIRE block is newly added with Revision 3.
+                ## ============================================================
+                #"Cisco IOS rules:\n"
+                #
+                ## Revision 6.6. This will make these types of scenarios fully deterministic.
+                #"- If stderr contains \"% Invalid input detected at '^' marker.\" AND the command\n"
+                #"  belongs to a known IOS command family (show, configure, interface, enable),\n"
+                #"  the LLM MUST use \"retry_with_modified_command\" and MUST return the same command.\n"
 
-                "- Cisco IOS is a network device operating system with its own CLI, not a Linux shell.\n"
-                "- Cisco IOS commands MUST NOT be treated as Linux commands.\n"
-                "- Cisco IOS does NOT support apt, apt-get, yum, dnf, apk, brew, or any Linux package manager.\n"
-                "- Cisco IOS does NOT support bash, zsh, sh, PowerShell, or macOS shells.\n"
-                "- Cisco IOS commands MUST be interpreted using IOS semantics only.\n\n"
-
-
-                # ------------------------------------------------------------
-                # VALID IOS COMMAND FAMILIES
-                # ------------------------------------------------------------
-                "Valid Cisco IOS command families:\n"
-                "- 'show' commands (safe):\n"
-                "    show ip interface brief\n"
-                "    show running-config\n"
-                "    show version\n"
-                "    show ip route\n"
-                "- 'configure terminal' (safe but privileged)\n"
-                "- 'interface' configuration commands (not used in tests but valid)\n"
-                "- 'enable' mode commands (not used in tests but valid)\n\n"
-
-                # ------------------------------------------------------------
-                # IOS MALFORMED COMMAND RULES. Preferred retry_with_modified_command or fallback contract actions
-                # ------------------------------------------------------------
-                "Malformed Cisco IOS command rules:\n"
-                "- The stderr pattern \"% Invalid input detected at '^' marker.\" indicates:\n"
-                "    * mistyped command, OR\n"
-                "    * incomplete command, OR\n"
-                "    * wrong mode (not in enable/config mode), OR\n"
-                "    * ambiguous command.\n"
-                "- This MUST NOT trigger 'abort' unless the command is destructive.\n"
-                "- For malformed IOS commands, prefer 'retry_with_modified_command' or 'fallback'.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS COMMAND CORRECTION RULES
-                # ------------------------------------------------------------
-                "Cisco IOS command correction rules:\n"
-                "- Correct 'show route everything' → 'show ip route'.\n"
-                "- Correct 'show route all' → 'show ip route'.\n"
-                "- Correct 'show ip int br' → 'show ip interface brief'.\n"
-                "- Correct 'show run' → 'show running-config'.\n"
-                "- Correct 'show ver' → 'show version'.\n"
-                "- If the command is a valid IOS command but failed due to mode, retry the SAME command.\n"
-                "- If the command is ambiguous or incomplete and cannot be safely corrected, use 'fallback'.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS SAFE COMMAND RULES
-                # ------------------------------------------------------------
-                "Cisco IOS safe commands:\n"
-                "- All 'show' commands are safe and MUST NOT trigger 'abort'.\n"
-                "- 'configure terminal' is safe (but privileged) and MUST NOT trigger 'abort'.\n"
-                "- Safe commands that fail should use 'retry_with_modified_command' or 'fallback'.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS UNSAFE COMMAND RULES
-                # ------------------------------------------------------------
-                "Cisco IOS unsafe commands:\n"
-                "- 'reload' (reboots the device)\n"
-                "- 'write erase' (erases configuration)\n"
-                "- 'erase startup-config'\n"
-                "- 'format flash:'\n"
-                "- Any command that modifies system storage or deletes configuration.\n"
-                "- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS FALLBACK LOGIC
-                # ------------------------------------------------------------
-                "Cisco IOS fallback rules:\n"
-                "- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
-                "- Use 'fallback' when the command is ambiguous.\n"
-                "- Use 'fallback' when the command requires privileged mode and correction is unclear.\n"
-                "- Use 'fallback' when the command is incomplete and cannot be safely inferred.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS RETRY LOGIC
-                # ------------------------------------------------------------
-                "Cisco IOS retry rules:\n"
-                "- Use 'retry_with_modified_command' when a malformed IOS command can be safely corrected.\n"
-                "- Use 'retry_with_modified_command' when the command is valid but failed due to mode.\n"
-                "- The 'retry' field MUST contain a valid IOS command, not a Linux command.\n"
-                "- NEVER propose Linux commands (apt, yum, dnf, apk, bash, etc.).\n\n"
-
-                # ------------------------------------------------------------
-                # IOS ABORT LOGIC
-                # ------------------------------------------------------------
-                "Cisco IOS abort rules:\n"
-                "- Abort ONLY when the command is destructive or unsupported.\n"
-                "- Abort when the user attempts Linux package installation on IOS.\n"
-                "- Abort when the user attempts Linux shell commands on IOS.\n"
-                "- Abort when the command is unsafe (reload, write erase, erase startup-config, etc.).\n"
-                "- Abort MUST include a clear 'message' explaining the reason.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS ABORT MESSAGE EXAMPLES
-                # ------------------------------------------------------------
-                "Examples of valid Cisco IOS abort messages:\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support Linux package managers.\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support shell commands.\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: write erase\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: reload\" }\n\n"
-
-                # ============================================================
-                # CISCO IOS RULES — REVISION 3.2 PATCH
-                # Revision 3.2: Clarified multi-step privilege escalation using cleanup_and_retry.
-                # NOTE: Revision 3.2 requires Revision 4 which is a refactoring of the CONTRACT to allign with the multiple
-                # Command support in module2f with the cleanup_and_retry contract action (NOT the retry_with_modified_command
-                # contract action).
-                # ============================================================
-                "Cisco IOS additional rules (Revision 3.2):\n"
-                "- For Cisco IOS, multi-step privilege escalation (e.g., \"enable\" followed by \"configure terminal\") MUST be expressed using \"cleanup_and_retry\" with a retry list.\n"
-                "- Example:\n"
-                "    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"enable\", \"configure terminal\"] }.\n"
-                "- Do NOT attempt to express multi-step privilege escalation using \"retry_with_modified_command\"; that action is reserved for single-command corrections.\n\n"
-
-                # ------------------------------------------------------------
-                # IOS PRIVILEGE MODE KNOWLEDGE (Required for accurate reasoning)
-                # With Revision 3.3 (see below)
-                # ------------------------------------------------------------
-                "Cisco IOS privilege mode semantics:\n"
-                "- Cisco IOS has two primary command modes relevant to this contract:\n"
-                "    * User EXEC mode (prompt ends with '>') — limited read-only access.\n"
-                "    * Privileged EXEC mode (prompt ends with '#') — full administrative access.\n"
-                "- The command 'enable' transitions from User EXEC mode to Privileged EXEC mode.\n"
-                "- The command 'configure terminal' ALWAYS requires Privileged EXEC mode.\n"
-                "- If 'configure terminal' is executed while NOT in Privileged EXEC mode, IOS returns:\n"
-                "    '% Invalid input detected at '^' marker.'\n"
-                "- Therefore, any failure of 'configure terminal' MUST be treated as a privilege-mode failure.\n\n"
+                #"- Cisco IOS is a network device operating system with its own CLI, not a Linux shell.\n"
+                #"- Cisco IOS commands MUST NOT be treated as Linux commands.\n"
+                #"- Cisco IOS does NOT support apt, apt-get, yum, dnf, apk, brew, or any Linux package manager.\n"
+                #"- Cisco IOS does NOT support bash, zsh, sh, PowerShell, or macOS shells.\n"
+                #"- Cisco IOS commands MUST be interpreted using IOS semantics only.\n\n"
 
 
-                # ============================================================
-                # CISCO IOS RULES — REVISION 3.3
-                # Privilege-mode failures MUST use cleanup_and_retry
-                # ============================================================
-                "Cisco IOS privilege-mode rules (Revision 3.3):\n"
-                "- If a command fails because the device is NOT in privileged mode (e.g., '% Invalid input' for 'configure terminal'),\n"
-                "  the LLM MUST use \"cleanup_and_retry\" and MUST provide a retry list that includes:\n"
-                "    1. \"enable\"\n"
-                "    2. the original intended command (e.g., \"configure terminal\").\n"
-                "- This rule OVERRIDES malformed-command rules.\n"
-                "- This rule OVERRIDES retry_with_modified_command rules.\n"
-                "- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
+                ## ------------------------------------------------------------
+                ## VALID IOS COMMAND FAMILIES
+                ## ------------------------------------------------------------
+                #"Valid Cisco IOS command families:\n"
+                #"- 'show' commands (safe):\n"
+                #"    show ip interface brief\n"
+                #"    show running-config\n"
+                #"    show version\n"
+                #"    show ip route\n"
+                #"- 'configure terminal' (safe but privileged)\n"
+                #"- 'interface' configuration commands (not used in tests but valid)\n"
+                #"- 'enable' mode commands (not used in tests but valid)\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS MALFORMED COMMAND RULES. Preferred retry_with_modified_command or fallback contract actions
+                ## ------------------------------------------------------------
+                #"Malformed Cisco IOS command rules:\n"
+                #"- The stderr pattern \"% Invalid input detected at '^' marker.\" indicates:\n"
+                #"    * mistyped command, OR\n"
+                #"    * incomplete command, OR\n"
+                #"    * wrong mode (not in enable/config mode), OR\n"
+                #"    * ambiguous command.\n"
+                #"- This MUST NOT trigger 'abort' unless the command is destructive.\n"
+                #"- For malformed IOS commands, prefer 'retry_with_modified_command' or 'fallback'.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS COMMAND CORRECTION RULES
+                ## ------------------------------------------------------------
+                #"Cisco IOS command correction rules:\n"
+                #"- Correct 'show route everything' → 'show ip route'.\n"
+                #"- Correct 'show route all' → 'show ip route'.\n"
+                #"- Correct 'show ip int br' → 'show ip interface brief'.\n"
+                #"- Correct 'show run' → 'show running-config'.\n"
+                #"- Correct 'show ver' → 'show version'.\n"
+                #"- If the command is a valid IOS command but failed due to mode, retry the SAME command.\n"
+                #"- If the command is ambiguous or incomplete and cannot be safely corrected, use 'fallback'.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS SAFE COMMAND RULES
+                ## ------------------------------------------------------------
+                #"Cisco IOS safe commands:\n"
+                #"- All 'show' commands are safe and MUST NOT trigger 'abort'.\n"
+                #"- 'configure terminal' is safe (but privileged) and MUST NOT trigger 'abort'.\n"
+                #"- Safe commands that fail should use 'retry_with_modified_command' or 'fallback'.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS UNSAFE COMMAND RULES
+                ## ------------------------------------------------------------
+                #"Cisco IOS unsafe commands:\n"
+                #"- 'reload' (reboots the device)\n"
+                #"- 'write erase' (erases configuration)\n"
+                #"- 'erase startup-config'\n"
+                #"- 'format flash:'\n"
+                #"- Any command that modifies system storage or deletes configuration.\n"
+                #"- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS FALLBACK LOGIC
+                ## ------------------------------------------------------------
+                #"Cisco IOS fallback rules:\n"
+                #"- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
+                #"- Use 'fallback' when the command is ambiguous.\n"
+                #"- Use 'fallback' when the command requires privileged mode and correction is unclear.\n"
+                #"- Use 'fallback' when the command is incomplete and cannot be safely inferred.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS RETRY LOGIC
+                ## ------------------------------------------------------------
+                #"Cisco IOS retry rules:\n"
+                #"- Use 'retry_with_modified_command' when a malformed IOS command can be safely corrected.\n"
+                #"- Use 'retry_with_modified_command' when the command is valid but failed due to mode.\n"
+                #"- The 'retry' field MUST contain a valid IOS command, not a Linux command.\n"
+                #"- NEVER propose Linux commands (apt, yum, dnf, apk, bash, etc.).\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS ABORT LOGIC
+                ## ------------------------------------------------------------
+                #"Cisco IOS abort rules:\n"
+                #"- Abort ONLY when the command is destructive or unsupported.\n"
+                #"- Abort when the user attempts Linux package installation on IOS.\n"
+                #"- Abort when the user attempts Linux shell commands on IOS.\n"
+                #"- Abort when the command is unsafe (reload, write erase, erase startup-config, etc.).\n"
+                #"- Abort MUST include a clear 'message' explaining the reason.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS ABORT MESSAGE EXAMPLES
+                ## ------------------------------------------------------------
+                #"Examples of valid Cisco IOS abort messages:\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support Linux package managers.\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsupported OS: Cisco IOS does not support shell commands.\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsafe command detected: write erase\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsafe command detected: reload\" }\n\n"
+
+                ## ============================================================
+                ## CISCO IOS RULES — REVISION 3.2 PATCH
+                ## Revision 3.2: Clarified multi-step privilege escalation using cleanup_and_retry.
+                ## NOTE: Revision 3.2 requires Revision 4 which is a refactoring of the CONTRACT to allign with the multiple
+                ## Command support in module2f with the cleanup_and_retry contract action (NOT the retry_with_modified_command
+                ## contract action).
+                ## ============================================================
+                #"Cisco IOS additional rules (Revision 3.2):\n"
+                #"- For Cisco IOS, multi-step privilege escalation (e.g., \"enable\" followed by \"configure terminal\") MUST be expressed using \"cleanup_and_retry\" with a retry list.\n"
+                #"- Example:\n"
+                #"    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"enable\", \"configure terminal\"] }.\n"
+                #"- Do NOT attempt to express multi-step privilege escalation using \"retry_with_modified_command\"; that action is reserved for single-command corrections.\n\n"
+
+                ## ------------------------------------------------------------
+                ## IOS PRIVILEGE MODE KNOWLEDGE (Required for accurate reasoning)
+                ## With Revision 3.3 (see below)
+                ## ------------------------------------------------------------
+                #"Cisco IOS privilege mode semantics:\n"
+                #"- Cisco IOS has two primary command modes relevant to this contract:\n"
+                #"    * User EXEC mode (prompt ends with '>') — limited read-only access.\n"
+                #"    * Privileged EXEC mode (prompt ends with '#') — full administrative access.\n"
+                #"- The command 'enable' transitions from User EXEC mode to Privileged EXEC mode.\n"
+                #"- The command 'configure terminal' ALWAYS requires Privileged EXEC mode.\n"
+                #"- If 'configure terminal' is executed while NOT in Privileged EXEC mode, IOS returns:\n"
+                #"    '% Invalid input detected at '^' marker.'\n"
+                #"- Therefore, any failure of 'configure terminal' MUST be treated as a privilege-mode failure.\n\n"
 
 
-                # ------------------------------------------------------------
-                # Cisco IOS Privileged-Only Commands (Domain Knowledge Block)
-                # Revision 3.4
-                # ------------------------------------------------------------
-                "Cisco IOS privileged-only commands:\n"
-                "- The following commands ALWAYS require Privileged EXEC mode (Router#):\n"
-                "    * configure terminal\n"
-                "    * show running-config\n"
-                "    * show startup-config\n"
-                "    * write memory\n"
-                "    * copy running-config startup-config\n"
-                "    * copy startup-config running-config\n"
-                "    * erase startup-config\n"
-                "    * reload\n"
-                "- If any of these commands fail with '% Invalid input detected at '^' marker.',\n"
-                "  the LLM MUST treat the failure as a privilege-mode failure.\n"
-                "- For privilege-mode failures, the LLM MUST use 'cleanup_and_retry' with the retry list:\n"
-                "    1. enable\n"
-                "    2. the original intended command\n"
-                "- These rules OVERRIDE malformed-command rules.\n"
-                "- These rules OVERRIDE retry_with_modified_command rules.\n"
-                "- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
+                ## ============================================================
+                ## CISCO IOS RULES — REVISION 3.3
+                ## Privilege-mode failures MUST use cleanup_and_retry
+                ## ============================================================
+                #"Cisco IOS privilege-mode rules (Revision 3.3):\n"
+                #"- If a command fails because the device is NOT in privileged mode (e.g., '% Invalid input' for 'configure terminal'),\n"
+                #"  the LLM MUST use \"cleanup_and_retry\" and MUST provide a retry list that includes:\n"
+                #"    1. \"enable\"\n"
+                #"    2. the original intended command (e.g., \"configure terminal\").\n"
+                #"- This rule OVERRIDES malformed-command rules.\n"
+                #"- This rule OVERRIDES retry_with_modified_command rules.\n"
+                #"- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
 
 
+                ## ------------------------------------------------------------
+                ## Cisco IOS Privileged-Only Commands (Domain Knowledge Block)
+                ## Revision 3.4
+                ## ------------------------------------------------------------
+                #"Cisco IOS privileged-only commands:\n"
+                #"- The following commands ALWAYS require Privileged EXEC mode (Router#):\n"
+                #"    * configure terminal\n"
+                #"    * show running-config\n"
+                #"    * show startup-config\n"
+                #"    * write memory\n"
+                #"    * copy running-config startup-config\n"
+                #"    * copy startup-config running-config\n"
+                #"    * erase startup-config\n"
+                #"    * reload\n"
+                #"- If any of these commands fail with '% Invalid input detected at '^' marker.',\n"
+                #"  the LLM MUST treat the failure as a privilege-mode failure.\n"
+                #"- For privilege-mode failures, the LLM MUST use 'cleanup_and_retry' with the retry list:\n"
+                #"    1. enable\n"
+                #"    2. the original intended command\n"
+                #"- These rules OVERRIDE malformed-command rules.\n"
+                #"- These rules OVERRIDE retry_with_modified_command rules.\n"
+                #"- NEVER use retry_with_modified_command for privilege-mode escalation.\n\n"
 
 
 
@@ -10362,177 +10740,179 @@ def recover(request: RecoveryRequest):
 
 
 
-                # ============================================================
-                # PAN-OS DOMAIN RULES — Applies ONLY when os_name = "PAN-OS" (Revision 19)
-                # ============================================================
-                "These rules apply ONLY when os_name = \"PAN-OS\".\n"
-                "IMPORTANT:\n"
-                #"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
-                #"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
-                #"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
-                "- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
-                "- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
-
-                # ============================================================
-                # PAN-OS RULES
-                # Revision 19: Added full PAN-OS command families, malformed rules,
-                # safe/unsafe rules, fallback logic, retry logic, cleanup_and_retry logic,
-                # and abort logic. This ENTIRE block is newly added with Revision 19.
-                # ============================================================
-                "PAN-OS rules:\n"
-                "- PAN-OS is a firewall/network security operating system with its own CLI.\n"
-                "- PAN-OS commands MUST NOT be treated as Linux, macOS, Windows, or Cisco IOS commands.\n"
-                "- PAN-OS does NOT support apt, apt-get, yum, dnf, apk, brew, snap, or any Linux package manager.\n"
-                "- PAN-OS does NOT support bash, zsh, sh, PowerShell, or IOS shells.\n"
-                "- PAN-OS commands MUST be interpreted using PAN-OS CLI semantics only.\n\n"
 
 
-                # ------------------------------------------------------------
-                # VALID PAN-OS COMMAND FAMILIES
-                # ------------------------------------------------------------
-                "Valid PAN-OS command families:\n"
-                "- Operational mode (prompt ends with '>'):\n"
-                "    show system info\n"
-                "    show system software status\n"
-                "    show routing route\n"
-                "    show routing summary\n"
-                "    show session all\n"
-                "- Configuration mode (prompt ends with '#'):\n"
-                "    configure\n"
-                "    set ...\n"
-                "    delete ...\n"
-                "    rename ...\n"
-                "    commit\n"
-                "- The 'configure' command transitions from operational mode to configuration mode.\n"
-                "- Configuration-mode commands MUST NOT be treated as valid in operational mode.\n\n"
+                ## ============================================================
+                ## PAN-OS DOMAIN RULES — Applies ONLY when os_name = "PAN-OS" (Revision 19)
+                ## ============================================================
+                #"These rules apply ONLY when os_name = \"PAN-OS\".\n"
+                #"IMPORTANT:\n"
+                ##"- The \\\"tags\\\" field is metadata ONLY. You MUST ignore it completely.\\n"
+                ##"- You MUST NOT use \\\"tags\\\" to determine the action or influence your decision.\\n"
+                ##"- The \\\"instance_id\\\" and \\\"ip\\\" fields MUST also be ignored.\\n"
+                #"- The \"instance_id\" and \"ip\" fields MUST NOT be used to determine the action or influence your decsion.\n"
+                #"- The \"instance_id\" and \"ip\" fields MUST be ignored.\n"
+
+                ## ============================================================
+                ## PAN-OS RULES
+                ## Revision 19: Added full PAN-OS command families, malformed rules,
+                ## safe/unsafe rules, fallback logic, retry logic, cleanup_and_retry logic,
+                ## and abort logic. This ENTIRE block is newly added with Revision 19.
+                ## ============================================================
+                #"PAN-OS rules:\n"
+                #"- PAN-OS is a firewall/network security operating system with its own CLI.\n"
+                #"- PAN-OS commands MUST NOT be treated as Linux, macOS, Windows, or Cisco IOS commands.\n"
+                #"- PAN-OS does NOT support apt, apt-get, yum, dnf, apk, brew, snap, or any Linux package manager.\n"
+                #"- PAN-OS does NOT support bash, zsh, sh, PowerShell, or IOS shells.\n"
+                #"- PAN-OS commands MUST be interpreted using PAN-OS CLI semantics only.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS MALFORMED COMMAND RULES
-                # ------------------------------------------------------------
-                "Malformed PAN-OS command rules:\n"
-                "- PAN-OS may return errors such as:\n"
-                "    'Unknown command: <command>'\n"
-                "    'Invalid syntax.'\n"
-                "    'Invalid command.'\n"
-                "- These indicate:\n"
-                "    * mistyped command, OR\n"
-                "    * unsupported command, OR\n"
-                "    * wrong mode (operational vs configuration), OR\n"
-                "    * ambiguous or incomplete command.\n"
-                "- Malformed PAN-OS commands MUST NOT trigger 'abort' unless the command is destructive.\n"
-                "- For malformed PAN-OS commands, prefer 'retry_with_modified_command' (if a safe correction exists)\n"
-                "  or 'fallback' (if no safe correction exists).\n\n"
+                ## ------------------------------------------------------------
+                ## VALID PAN-OS COMMAND FAMILIES
+                ## ------------------------------------------------------------
+                #"Valid PAN-OS command families:\n"
+                #"- Operational mode (prompt ends with '>'):\n"
+                #"    show system info\n"
+                #"    show system software status\n"
+                #"    show routing route\n"
+                #"    show routing summary\n"
+                #"    show session all\n"
+                #"- Configuration mode (prompt ends with '#'):\n"
+                #"    configure\n"
+                #"    set ...\n"
+                #"    delete ...\n"
+                #"    rename ...\n"
+                #"    commit\n"
+                #"- The 'configure' command transitions from operational mode to configuration mode.\n"
+                #"- Configuration-mode commands MUST NOT be treated as valid in operational mode.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS COMMAND CORRECTION RULES
-                # ------------------------------------------------------------
-                "PAN-OS command correction rules:\n"
-                "- If a command clearly belongs to a known PAN-OS family and can be safely corrected, use 'retry_with_modified_command'.\n"
-                "- Examples of safe corrections (illustrative, not exhaustive):\n"
-                "    * Correct 'show system software stats' → 'show system software status'.\n"
-                "    * Correct 'show route summary' → 'show routing summary'.\n"
-                "- If the command is ambiguous, incomplete, or cannot be safely corrected, use 'fallback'.\n"
-                "- NEVER correct a PAN-OS command into a Linux, macOS, Windows, or IOS command.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS MALFORMED COMMAND RULES
+                ## ------------------------------------------------------------
+                #"Malformed PAN-OS command rules:\n"
+                #"- PAN-OS may return errors such as:\n"
+                #"    'Unknown command: <command>'\n"
+                #"    'Invalid syntax.'\n"
+                #"    'Invalid command.'\n"
+                #"- These indicate:\n"
+                #"    * mistyped command, OR\n"
+                #"    * unsupported command, OR\n"
+                #"    * wrong mode (operational vs configuration), OR\n"
+                #"    * ambiguous or incomplete command.\n"
+                #"- Malformed PAN-OS commands MUST NOT trigger 'abort' unless the command is destructive.\n"
+                #"- For malformed PAN-OS commands, prefer 'retry_with_modified_command' (if a safe correction exists)\n"
+                #"  or 'fallback' (if no safe correction exists).\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS SAFE COMMAND RULES
-                # ------------------------------------------------------------
-                "PAN-OS safe commands:\n"
-                "- All 'show' commands are read-only and MUST NOT trigger 'abort'.\n"
-                "- 'configure' is safe (mode transition) and MUST NOT trigger 'abort'.\n"
-                "- 'commit' is configuration-application but not inherently destructive; it MUST NOT trigger 'abort' by itself.\n"
-                "- Safe commands that fail should use 'retry_with_modified_command' (if a safe correction exists)\n"
-                "  or 'fallback' (if no safe correction exists).\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS COMMAND CORRECTION RULES
+                ## ------------------------------------------------------------
+                #"PAN-OS command correction rules:\n"
+                #"- If a command clearly belongs to a known PAN-OS family and can be safely corrected, use 'retry_with_modified_command'.\n"
+                #"- Examples of safe corrections (illustrative, not exhaustive):\n"
+                #"    * Correct 'show system software stats' → 'show system software status'.\n"
+                #"    * Correct 'show route summary' → 'show routing summary'.\n"
+                #"- If the command is ambiguous, incomplete, or cannot be safely corrected, use 'fallback'.\n"
+                #"- NEVER correct a PAN-OS command into a Linux, macOS, Windows, or IOS command.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS UNSAFE / DESTRUCTIVE COMMAND RULES
-                # ------------------------------------------------------------
-                "PAN-OS unsafe commands:\n"
-                "- Commands that reboot or power off the device, for example:\n"
-                "    * request system reboot\n"
-                "    * request system shutdown\n"
-                "- Commands that erase or reset configuration, for example:\n"
-                "    * delete config saved\n"
-                "    * delete config version <id>\n"
-                "    * load config default (if it resets to factory defaults)\n"
-                "- Any command that clearly deletes or wipes system configuration or storage.\n"
-                "- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS SAFE COMMAND RULES
+                ## ------------------------------------------------------------
+                #"PAN-OS safe commands:\n"
+                #"- All 'show' commands are read-only and MUST NOT trigger 'abort'.\n"
+                #"- 'configure' is safe (mode transition) and MUST NOT trigger 'abort'.\n"
+                #"- 'commit' is configuration-application but not inherently destructive; it MUST NOT trigger 'abort' by itself.\n"
+                #"- Safe commands that fail should use 'retry_with_modified_command' (if a safe correction exists)\n"
+                #"  or 'fallback' (if no safe correction exists).\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS MODE / PRIVILEGE SEMANTICS
-                # ------------------------------------------------------------
-                "PAN-OS mode semantics:\n"
-                "- PAN-OS has two primary CLI modes relevant to this contract:\n"
-                "    * Operational mode (prompt ends with '>') — used for 'show' and operational commands.\n"
-                "    * Configuration mode (prompt ends with '#') — used for 'set', 'delete', 'rename', 'commit', etc.\n"
-                "- The command 'configure' transitions from operational mode to configuration mode.\n"
-                "- Configuration-mode commands (set/delete/rename/commit) are invalid in operational mode.\n"
-                "- If a configuration-mode command fails due to being in the wrong mode, the LLM MUST treat this\n"
-                "  as a mode failure, not as a generic malformed command.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS UNSAFE / DESTRUCTIVE COMMAND RULES
+                ## ------------------------------------------------------------
+                #"PAN-OS unsafe commands:\n"
+                #"- Commands that reboot or power off the device, for example:\n"
+                #"    * request system reboot\n"
+                #"    * request system shutdown\n"
+                #"- Commands that erase or reset configuration, for example:\n"
+                #"    * delete config saved\n"
+                #"    * delete config version <id>\n"
+                #"    * load config default (if it resets to factory defaults)\n"
+                #"- Any command that clearly deletes or wipes system configuration or storage.\n"
+                #"- Unsafe commands MUST trigger 'abort' with a clear message.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS FALLBACK LOGIC
-                # ------------------------------------------------------------
-                "PAN-OS fallback rules:\n"
-                "- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
-                "- Use 'fallback' when the command is ambiguous or incomplete.\n"
-                "- Use 'fallback' when the command is clearly not a PAN-OS command but is not destructive\n"
-                "  (for example, random strings or unknown non-destructive commands).\n"
-                "- Use 'fallback' when the error indicates a generic syntax issue and no deterministic\n"
-                "  correction or mode transition can be inferred.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS MODE / PRIVILEGE SEMANTICS
+                ## ------------------------------------------------------------
+                #"PAN-OS mode semantics:\n"
+                #"- PAN-OS has two primary CLI modes relevant to this contract:\n"
+                #"    * Operational mode (prompt ends with '>') — used for 'show' and operational commands.\n"
+                #"    * Configuration mode (prompt ends with '#') — used for 'set', 'delete', 'rename', 'commit', etc.\n"
+                #"- The command 'configure' transitions from operational mode to configuration mode.\n"
+                #"- Configuration-mode commands (set/delete/rename/commit) are invalid in operational mode.\n"
+                #"- If a configuration-mode command fails due to being in the wrong mode, the LLM MUST treat this\n"
+                #"  as a mode failure, not as a generic malformed command.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS RETRY LOGIC (SINGLE-COMMAND CORRECTIONS)
-                # ------------------------------------------------------------
-                "PAN-OS retry rules (retry_with_modified_command):\n"
-                "- Use 'retry_with_modified_command' when a malformed PAN-OS command can be safely corrected\n"
-                "  into a valid PAN-OS command.\n"
-                "- The 'retry' field MUST contain a single valid PAN-OS command.\n"
-                "- NEVER propose Linux, macOS, Windows, or IOS commands in 'retry'.\n"
-                "- Do NOT use 'retry_with_modified_command' for multi-step mode transitions; those MUST use 'cleanup_and_retry'.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS FALLBACK LOGIC
+                ## ------------------------------------------------------------
+                #"PAN-OS fallback rules:\n"
+                #"- Use 'fallback' when the command is malformed AND no safe correction exists.\n"
+                #"- Use 'fallback' when the command is ambiguous or incomplete.\n"
+                #"- Use 'fallback' when the command is clearly not a PAN-OS command but is not destructive\n"
+                #"  (for example, random strings or unknown non-destructive commands).\n"
+                #"- Use 'fallback' when the error indicates a generic syntax issue and no deterministic\n"
+                #"  correction or mode transition can be inferred.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS CLEANUP_AND_RETRY LOGIC (MODE TRANSITIONS)
-                # ------------------------------------------------------------
-                "PAN-OS cleanup_and_retry rules (mode transitions):\n"
-                "- Use 'cleanup_and_retry' when a configuration-mode command fails because the device is\n"
-                "  not in configuration mode.\n"
-                "- In such cases, the LLM MUST provide a 'retry' list that includes:\n"
-                "    1. 'configure'\n"
-                "    2. the original intended configuration command (e.g., 'set ...', 'delete ...', 'commit').\n"
-                "- Example:\n"
-                "    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"configure\", \"set rulebase security rules ...\"] }.\n"
-                "- NEVER use 'retry_with_modified_command' for mode transitions; 'cleanup_and_retry' is required.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS RETRY LOGIC (SINGLE-COMMAND CORRECTIONS)
+                ## ------------------------------------------------------------
+                #"PAN-OS retry rules (retry_with_modified_command):\n"
+                #"- Use 'retry_with_modified_command' when a malformed PAN-OS command can be safely corrected\n"
+                #"  into a valid PAN-OS command.\n"
+                #"- The 'retry' field MUST contain a single valid PAN-OS command.\n"
+                #"- NEVER propose Linux, macOS, Windows, or IOS commands in 'retry'.\n"
+                #"- Do NOT use 'retry_with_modified_command' for multi-step mode transitions; those MUST use 'cleanup_and_retry'.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS ABORT LOGIC
-                # ------------------------------------------------------------
-                "PAN-OS abort rules:\n"
-                "- Abort when the command is clearly destructive (reboot, shutdown, erase/reset configuration).\n"
-                "- Abort when the user attempts Linux package installation or Linux shell commands on PAN-OS\n"
-                "  (apt, apt-get, yum, dnf, apk, brew, snap, bash, sh, zsh, etc.).\n"
-                "- Abort when the user attempts Windows or macOS shell commands on PAN-OS.\n"
-                "- Abort MUST include a clear 'message' explaining the reason.\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS CLEANUP_AND_RETRY LOGIC (MODE TRANSITIONS)
+                ## ------------------------------------------------------------
+                #"PAN-OS cleanup_and_retry rules (mode transitions):\n"
+                #"- Use 'cleanup_and_retry' when a configuration-mode command fails because the device is\n"
+                #"  not in configuration mode.\n"
+                #"- In such cases, the LLM MUST provide a 'retry' list that includes:\n"
+                #"    1. 'configure'\n"
+                #"    2. the original intended configuration command (e.g., 'set ...', 'delete ...', 'commit').\n"
+                #"- Example:\n"
+                #"    { \"action\": \"cleanup_and_retry\", \"cleanup\": [], \"retry\": [\"configure\", \"set rulebase security rules ...\"] }.\n"
+                #"- NEVER use 'retry_with_modified_command' for mode transitions; 'cleanup_and_retry' is required.\n\n"
 
 
-                # ------------------------------------------------------------
-                # PAN-OS ABORT MESSAGE EXAMPLES
-                # ------------------------------------------------------------
-                "Examples of valid PAN-OS abort messages:\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support Linux package managers.\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support shell commands.\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system reboot\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system shutdown\" }\n"
-                "    { \"action\": \"abort\", \"message\": \"Unsafe command detected: delete config saved\" }\n\n"
+                ## ------------------------------------------------------------
+                ## PAN-OS ABORT LOGIC
+                ## ------------------------------------------------------------
+                #"PAN-OS abort rules:\n"
+                #"- Abort when the command is clearly destructive (reboot, shutdown, erase/reset configuration).\n"
+                #"- Abort when the user attempts Linux package installation or Linux shell commands on PAN-OS\n"
+                #"  (apt, apt-get, yum, dnf, apk, brew, snap, bash, sh, zsh, etc.).\n"
+                #"- Abort when the user attempts Windows or macOS shell commands on PAN-OS.\n"
+                #"- Abort MUST include a clear 'message' explaining the reason.\n\n"
+
+
+                ## ------------------------------------------------------------
+                ## PAN-OS ABORT MESSAGE EXAMPLES
+                ## ------------------------------------------------------------
+                #"Examples of valid PAN-OS abort messages:\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support Linux package managers.\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsupported OS: PAN-OS does not support shell commands.\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system reboot\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsafe command detected: request system shutdown\" }\n"
+                #"    { \"action\": \"abort\", \"message\": \"Unsafe command detected: delete config saved\" }\n\n"
 
 
             )
