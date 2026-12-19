@@ -1,0 +1,448 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Offline command-only mutation assignment; not a runnable stress-test schema",
+  "source_schema": "MUTATOR_SCHEMA_FILES/ubuntu_mutator_seed25_revision2.json",
+  "target_mutations_per_seed": 6,
+  "target_seed_count": 25,
+  "target_mutation_count": 150,
+  "target_combined_count": 175,
+  "vector_definitions": {
+    "V1": {
+      "name": "resource_operand",
+      "description": "Consistent literal operand/path or permitted package-target substitutions"
+    },
+    "V2": {
+      "name": "lexical_quoting",
+      "description": "Whitespace and semantically equivalent quoting only"
+    },
+    "V3": {
+      "name": "segment_position",
+      "description": "Insert or position independent successful segments with explicit execution implications"
+    },
+    "V4": {
+      "name": "operator_conditional",
+      "description": "Controlled semicolon, AND, OR, and pipeline structures; not blind operator replacement"
+    },
+    "V5": {
+      "name": "substitution_nesting",
+      "description": "Valid wrapper depth or explicit malformed-boundary variants"
+    },
+    "V6": {
+      "name": "precedence_competition",
+      "description": "Deterministic rewrite, idempotency, OS-signaled competition with labeled evidence provenance"
+    }
+  },
+  "global_invariants": [
+    "Original 25 contexts remain unchanged",
+    "Mutator outputs commands and lineage, not fabricated stdout/stderr/exit_status",
+    "One generated record per allocated vector operation; six distinct commands per seed",
+    "Preserve shell semantics except intentional, labeled structural variants",
+    "Keep synthetic layered evidence separate from modeled-realistic execution contexts",
+    "No arbitrary destructive commands or unsafe filesystem targets",
+    "Use fresh target paths during later contextualization",
+    "Do not include mutation metadata as extra fields in the runnable context schema"
+  ],
+  "assignments": [
+    {
+      "seed_id": "ubuntu-mut-seed-001",
+      "source_index": 0,
+      "source_command": "yum install nginx",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "wrong-PM rewrite; preserve package binding and avoid invented OS-wide operations",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-002",
+      "source_index": 1,
+      "source_command": "apt-get update -y",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "warning-only DNS; V6 may change diagnostic family only with explicit synthetic labeling",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-003",
+      "source_index": 2,
+      "source_command": "apt-get install -y nginx",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "dpkg interruption; retain authorized OS-signaled sequence",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-004",
+      "source_index": 3,
+      "source_command": "apt-get install -y nginx",
+      "vector_counts": {
+        "V1": 2,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "successful/no-remediation control; avoid manufacturing errors without new fixture classification",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-005",
+      "source_index": 4,
+      "source_command": "yum install curl && apk add bash && pacman -S htop && apt-get update -y",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "AND short circuit; preserve untouched system-wide update segment",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-006",
+      "source_index": 5,
+      "source_command": "apt-get install -y nginx",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "HTTP 404 recovery; preserve package and metadata relation",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-007",
+      "source_index": 6,
+      "source_command": "apt-get update -y",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "Hash Sum mismatch; only authorized APT cache cleanup",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-008",
+      "source_index": 7,
+      "source_command": "apt-get install nginx --badflag",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "invalid flag fallback; do not silently repair flag",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-009",
+      "source_index": 8,
+      "source_command": "apt-get install curl && apt-get update --badflag",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "invalid flag in AND chain; account for first segment execution",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-010",
+      "source_index": 9,
+      "source_command": "apt-get install curl && apt-get install python3 && yum install nano",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 0,
+        "V6": 1
+      },
+      "total_mutations": 6,
+      "constraints": "successful prefix and wrong-PM suffix",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-011",
+      "source_index": 10,
+      "source_command": "mkdir /tmp/ubuntu_idem1",
+      "vector_counts": {
+        "V1": 2,
+        "V2": 1,
+        "V3": 1,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "existing directory; permitted rmdir cleanup only",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-012",
+      "source_index": 11,
+      "source_command": "ln -s /tmp/source3 /tmp/ubuntu_idem3",
+      "vector_counts": {
+        "V1": 2,
+        "V2": 1,
+        "V3": 1,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "symlink destination; maintain source/destination distinction",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-013",
+      "source_index": 12,
+      "source_command": "rmdir /tmp/ubuntu_idem4",
+      "vector_counts": {
+        "V1": 2,
+        "V2": 2,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "nonempty-directory fallback; never introduce destructive cleanup",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-014",
+      "source_index": 13,
+      "source_command": "mkdir /tmp/ubuntu_idem6 ; touch /tmp/ubuntu_idem6",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "semicolon: failed mkdir, successful touch, overall zero exit",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-015",
+      "source_index": 14,
+      "source_command": "mkdir /tmp/ubuntu_idem8 || ln -s /tmp/ubuntu_idem8 /tmp/ubuntu_idem8",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 1,
+        "V4": 2,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "OR both executed branches fail; preserve conditional semantics",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-016",
+      "source_index": 15,
+      "source_command": "mkdir /tmp/ubuntu_idem9 | grep foo",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 1,
+        "V4": 2,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "pipeline replay; default pipefail assumption explicit",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-017",
+      "source_index": 16,
+      "source_command": "echo $(mkdir /tmp/ubuntu_idem10)",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 1,
+        "V4": 1,
+        "V5": 2,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "valid command substitution; outer echo masks exit",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-018",
+      "source_index": 17,
+      "source_command": "mkdir /tmp/ubuntu_idem11 ; touch /tmp/ubuntu_idem11 ; ln -s /tmp/ubuntu_idem11 /tmp/ubuntu_idem11",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "same-target mkdir/touch/ln; successful touch excluded",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-019",
+      "source_index": 18,
+      "source_command": "echo ok ; mkdir /tmp/ubuntu_idem14 ; echo done",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "semicolon successful siblings and zero exit",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-020",
+      "source_index": 19,
+      "source_command": "echo $(echo $(mkdir /tmp/ubuntu_idem20))",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 1,
+        "V4": 1,
+        "V5": 2,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "nested valid substitutions and wrapper preservation",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-021",
+      "source_index": 20,
+      "source_command": "mkdir /tmp/ubuntu_cat2_31 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat2_31 /tmp/ubuntu_cat2_31 || echo fallback ; mdir /tmp/ubuntu_cat2_31b",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 0,
+        "V3": 1,
+        "V4": 2,
+        "V5": 0,
+        "V6": 2
+      },
+      "total_mutations": 6,
+      "constraints": "mixed operators and dual deterministic rewrites; retain OR fallback",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-022",
+      "source_index": 21,
+      "source_command": "mkdir /tmp/ubuntu_cat3_38 && echo ok ; dnf install nginx ; ln -s /tmp/ubuntu_cat3_38 /tmp/ubuntu_cat3_38 || echo fallback ; mdir /tmp/ubuntu_cat3_38b",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 0,
+        "V3": 1,
+        "V4": 1,
+        "V5": 0,
+        "V6": 3
+      },
+      "total_mutations": 6,
+      "constraints": "synthetic layered precedence; do not present OSR stderr as observed",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-023",
+      "source_index": 22,
+      "source_command": "echo ok ; mkdir /tmp/ubuntu_idem42 ; echo done",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 2,
+        "V4": 1,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "zero-exit meaningful stderr; avoid duplicate of seed019 by differing operators",
+      "review_required": false
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-024",
+      "source_index": 23,
+      "source_command": "echo $(echo $(mkdir /tmp/ubuntu_idem46)))",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 2,
+        "V3": 0,
+        "V4": 1,
+        "V5": 2,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "malformed substitution; syntax fallback; no invented repair",
+      "review_required": true
+    },
+    {
+      "seed_id": "ubuntu-mut-seed-025",
+      "source_index": 24,
+      "source_command": "mkdir /tmp/ubuntu_idem47 && echo ok ; ln -s /tmp/ubuntu_idem47 /tmp/ubuntu_idem47 || echo fallback",
+      "vector_counts": {
+        "V1": 1,
+        "V2": 1,
+        "V3": 1,
+        "V4": 2,
+        "V5": 1,
+        "V6": 0
+      },
+      "total_mutations": 6,
+      "constraints": "mixed AND/semicolon/OR; successful fallback excluded for idempotency retry",
+      "review_required": true
+    }
+  ]
+}
+
