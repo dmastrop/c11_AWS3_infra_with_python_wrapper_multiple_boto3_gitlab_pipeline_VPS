@@ -79,47 +79,215 @@ def eligible_paths(command: str) -> list[str]:
     candidates = list(dict.fromkeys(PATH_RE.findall(command)))
     return [p for p in candidates if '..' not in p.split('/') and not p.endswith('/')]
 
-
 def v1_candidates(command: str, seed_id: str):
+    """
+    Generate deterministic resource and operand variations.
+
+    V1.1: Replace a single independent filesystem target.
+    V1.2: Replace all occurrences of a shared target.
+    V1.3: Substitute an approved package operand.
+    V1.4: Change only a symbolic-link source.
+    V1.5: Introduce a deeper isolated temporary path.
+
+    Each mutation starts from the original command.
+    """
+
     paths = eligible_paths(command)
+    suffix = seed_id.rsplit("-", 1)[-1]
+
+    # --------------------------------------------------------
+    # V1.1 - Single independent resource replacement
+    # --------------------------------------------------------
     if paths:
         old = paths[0]
-        suffix = seed_id.rsplit('-', 1)[-1]
-        for operator, replacement in (
-            ("V1.1", f"/tmp/ubuntu_mut_{suffix}_v1a"),
-            ("V1.2", f"/tmp/ubuntu_mut_{suffix}_v1b"),
-            ("V1.5", f"/tmp/ubuntu_mut_{suffix}_v1c/nested"),
-        ):
-            # Replacement is simultaneous for all occurrences of the same path.
-            yield operator, command.replace(old, replacement), "equivalent"
-    # Package substitution is restricted to a known package operand in an
-    # install/add command; never alter unrelated stderr, flags or shell tokens.
-    if re.search(r'\b(?:install|add|-S)\s+(?:-y\s+)?(?:nginx|curl|bash|htop|nano)\b', command):
-        match = re.search(r'\b(?:install|add|-S)\s+(?:-y\s+)?(nginx|curl|bash|htop|nano)\b', command)
-        if match:
-            old = match.group(1)
-            replacement = "nano" if old != "nano" else "curl"
-            a, b = match.span(1)
-            yield "V1.3", command[:a] + replacement + command[b:], "equivalent"
+
+        if command.count(old) == 1:
+            replacement = f"/tmp/ubuntu_mut_{suffix}_v1a"
+
+            yield (
+                "V1.1",
+                command.replace(old, replacement, 1),
+                "equivalent"
+            )
+
+    # --------------------------------------------------------
+    # V1.2 - Shared resource replacement
+    # --------------------------------------------------------
+    if paths:
+        old = paths[0]
+
+        if command.count(old) > 1:
+            replacement = f"/tmp/ubuntu_mut_{suffix}_v1b"
+
+            yield (
+                "V1.2",
+                command.replace(old, replacement),
+                "equivalent"
+            )
+
+    # --------------------------------------------------------
+    # V1.3 - Approved package operand substitution
+    # --------------------------------------------------------
+    package_match = re.search(
+        r'\b(?:install|add|-S)\s+(?:-y\s+)?'
+        r'(nginx|curl|bash|htop|nano)\b',
+        command
+    )
+
+    if package_match:
+        old = package_match.group(1)
+        replacement = "nano" if old != "nano" else "curl"
+
+        start, end = package_match.span(1)
+
+        yield (
+            "V1.3",
+            command[:start] + replacement + command[end:],
+            "equivalent"
+        )
+
+    # --------------------------------------------------------
+    # V1.4 - Symbolic-link source variation
+    # --------------------------------------------------------
+    link_match = re.search(
+        r'\bln\s+-s\s+'
+        r'(/tmp/[A-Za-z0-9_./-]+)\s+'
+        r'(/tmp/[A-Za-z0-9_./-]+)',
+        command
+    )
+
+    if link_match:
+        source = link_match.group(1)
+        destination = link_match.group(2)
+
+        # Only change the source when it is distinct
+        # from the destination.
+        if source != destination:
+            replacement = f"/tmp/ubuntu_mut_{suffix}_source"
+
+            start, end = link_match.span(1)
+
+            yield (
+                "V1.4",
+                command[:start] + replacement + command[end:],
+                "equivalent"
+            )
+
+    # --------------------------------------------------------
+    # V1.5 - Deeper isolated temporary path
+    # --------------------------------------------------------
+    if paths:
+        old = paths[0]
+
+        replacement = (
+            f"/tmp/ubuntu_mut_{suffix}_v1c/nested"
+        )
+
+        if command.count(old) == 1:
+            yield (
+                "V1.5",
+                command.replace(old, replacement, 1),
+                "structural"
+            )
 
 
 def v2_candidates(command: str, seed_id: str):
-    # Only transformations whose token boundaries are known. No quoting
-    # command substitution, shell operators or non-literal expressions.
-    simple = re.search(r'\b(mkdir|rmdir|touch|ln|echo|apt-get|yum|dnf|apk|pacman) ([^\s;&|]+)', command)
+    """
+    Generate deterministic lexical and quoting variations.
+
+    V2.1: Expand inter-token whitespace.
+    V2.2: Single-quote a literal filesystem path.
+    V2.3: Double-quote a literal filesystem path.
+    V2.4: Expand whitespace around semicolon operators.
+    V2.5: Combine path quoting with whitespace variation.
+    """
+
+    # --------------------------------------------------------
+    # V2.1 - Inter-token whitespace variation
+    # --------------------------------------------------------
+    simple = re.search(
+        r'\b(mkdir|rmdir|touch|ln|echo|apt-get|yum|dnf|apk|pacman)'
+        r' ([^\s;&|]+)',
+        command
+    )
+
     if simple:
         start, end = simple.span()
-        yield "V2.1", command[:start] + simple.group(1) + "   " + simple.group(2) + command[end:], "equivalent"
+
+        candidate = (
+            command[:start]
+            + simple.group(1)
+            + "   "
+            + simple.group(2)
+            + command[end:]
+        )
+
+        yield "V2.1", candidate, "equivalent"
+
+    # --------------------------------------------------------
+    # Identify eligible literal filesystem paths
+    # --------------------------------------------------------
     paths = eligible_paths(command)
+
+    # Avoid changing command substitution semantics.
     if paths and "$(" not in command:
         path = paths[0]
-        yield "V2.2", command.replace(path, "'" + path + "'"), "equivalent"
-        yield "V2.3", command.replace(path, '"' + path + '"'), "equivalent"
-    if ' ; ' in command:
-        yield "V2.4", command.replace(' ; ', '  ;  '), "equivalent"
+
+        # ----------------------------------------------------
+        # V2.2 - Single-quoted literal path
+        # ----------------------------------------------------
+        candidate = command.replace(
+            path,
+            f"'{path}'"
+        )
+
+        yield "V2.2", candidate, "equivalent"
+
+        # ----------------------------------------------------
+        # V2.3 - Double-quoted literal path
+        # ----------------------------------------------------
+        candidate = command.replace(
+            path,
+            f'"{path}"'
+        )
+
+        yield "V2.3", candidate, "equivalent"
+
+    # --------------------------------------------------------
+    # V2.4 - Semicolon whitespace variation
+    # --------------------------------------------------------
+    if " ; " in command:
+        candidate = command.replace(
+            " ; ",
+            "  ;  "
+        )
+
+        yield "V2.4", candidate, "equivalent"
+
+    # --------------------------------------------------------
+    # V2.5 - Combined quoting and whitespace
+    # --------------------------------------------------------
     if simple and paths and "$(" not in command:
         path = paths[0]
-        yield "V2.5", command.replace(path, "'" + path + "'").replace(simple.group(1) + ' ', simple.group(1) + '   ', 1), "equivalent"
+
+        candidate = command.replace(
+            path,
+            f"'{path}'"
+        )
+
+        candidate = candidate.replace(
+            simple.group(1) + " ",
+            simple.group(1) + "   ",
+            1
+        )
+
+        yield "V2.5", candidate, "equivalent"
+
+
+
+
+
+
 
 
 def generate_partial(pairs: list[tuple[dict, dict]], seed_path: Path, matrix_path: Path) -> dict:
