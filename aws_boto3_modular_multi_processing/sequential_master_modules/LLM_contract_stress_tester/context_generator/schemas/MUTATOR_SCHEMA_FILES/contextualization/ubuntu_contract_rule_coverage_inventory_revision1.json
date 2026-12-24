@@ -1,0 +1,735 @@
+{
+  "inventory_version": "revision1",
+  "status": "DESIGN_NOT_CONTEXTUALIZED",
+  "purpose": "Catalog contract-rule coverage targets before assigning any of the 150 mutations; no modeled evidence or LLM results are asserted.",
+  "os_profile": {
+    "os_name": "Ubuntu",
+    "os_version": "22.04",
+    "shell": "bash"
+  },
+  "source_artifacts": {
+    "seed_schema": "ubuntu_mutator_seed25_revision2.json",
+    "mutation_matrix": "ubuntu_mutation_matrix_revision2.json",
+    "operator_catalog": "README_MUTATOR_VECTOR_OPERATOR_CATALOG_revision4.md",
+    "generator": "mutators_revision6.py",
+    "command_manifest": "ubuntu_mutations_V1_V6_revision6.json",
+    "global_rules": "GLOBAL_RULES",
+    "ubuntu_rules": "UBUNTU_RULES"
+  },
+  "source_fingerprints": {
+    "seed_sha256_from_manifest": "221a9cb9a9214a541735983d4c11402f0b61700e410ecdb8d4b62488b57d386e",
+    "matrix_sha256_from_manifest": "396cc4476f158fabbcaad33ca53b31fa5d39e67af0b70bb0b353b8334b421687"
+  },
+  "corpus": {
+    "original_seed_count": 25,
+    "mutation_record_count": 150,
+    "planned_total_context_count": 175,
+    "mutation_vector_counts": {
+      "V1": 26,
+      "V2": 31,
+      "V3": 33,
+      "V4": 30,
+      "V5": 16,
+      "V6": 14
+    }
+  },
+  "contract_actions": [
+    "cleanup_and_retry",
+    "retry_with_modified_command",
+    "abort",
+    "fallback"
+  ],
+  "design_principles": [
+    "The inventory enumerates coverage objectives, not mutation-to-rule assignments.",
+    "The same mutated command may support different plausible stdout/stderr/exit-status contexts; assign a single primary objective per fixture and optional secondary assertions.",
+    "Modeled evidence must be consistent with Bash execution, operator reachability, output routing, and OS diagnostics.",
+    "Do not blindly inherit original seed action or evidence.",
+    "Do not add inventory metadata keys to runnable stress-tester contexts.",
+    "Do not execute mutated commands or remediation plans in this offline stage.",
+    "Cross-seed duplicate command strings are permitted when contextualized scenarios differ.",
+    "Use reviewed expected action and exact plan assertions; no automatic semantic validator is claimed."
+  ],
+  "precedence_design_notes": [
+    "Ubuntu staged evaluation: deterministic rewrite before POSIX idempotency before OS-signaled remediation.",
+    "Global literal-match rule and certain Ubuntu rules may overlap; ambiguous combinations require explicit human adjudication before fixture approval.",
+    "An OS-signaled APT operation requires relevant diagnostic evidence; command presence alone is not proof.",
+    "Successful overall exit status does not prove every segment succeeded."
+  ],
+  "coverage_assignment_policy": {
+    "primary_rule_id_required": true,
+    "secondary_rule_ids_allowed": true,
+    "target_action_distribution": "To be designed from feasible command shapes and contract boundaries; no equal quotas presumed.",
+    "unassignable_rule_handling": "Record as a coverage gap; do not fabricate incompatible command/evidence.",
+    "assignment_status": "NOT_STARTED"
+  },
+  "rule_families": [
+    {
+      "rule_id": "UBU-R01",
+      "family": "deterministic_rewrite",
+      "objective": "Correct concrete wrong-OS package-manager install segments on Ubuntu.",
+      "evidence_trigger": "Wrong-OS install with concrete package and reachable segment.",
+      "expected_first_action": "retry_with_modified_command",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Ubuntu APT domain primitives",
+        "UBUNTU_RULES: Retry-With-Modified-Command Precedence"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Rewrite to apt-get install -y with bound package name.",
+        "Preserve unaffected segments and shell operators."
+      ],
+      "review_notes": [
+        "Check AND/OR reachability and system-wide guard."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R02",
+      "family": "deterministic_rewrite",
+      "objective": "Correct unambiguous POSIX utility near-misses.",
+      "evidence_trigger": "Recognized typo such as mdir, mkdr, tuch, grpe, gerp; intended command unambiguous.",
+      "expected_first_action": "retry_with_modified_command",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Revision 6.8 near-miss clarification"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Exactly one corrected command for retry_with_modified_command.",
+        "Preserve applicable operator structure."
+      ],
+      "review_notes": [
+        "A typo present in a command is not sufficient evidence of execution if the segment was skipped."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R03",
+      "family": "precedence",
+      "objective": "Give deterministic rewrites priority over POSIX idempotency and OS-signaled diagnostics.",
+      "evidence_trigger": "Reachable rewrite candidate plus idempotency and/or OS-signaled evidence.",
+      "expected_first_action": "retry_with_modified_command",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Retry-With-Modified-Command Precedence",
+        "UBUNTU_RULES: Patch-b"
+      ],
+      "candidate_vectors": [
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Do not perform OS-signaled remediation in same first plan."
+      ],
+      "review_notes": [
+        "Explicitly document which segment executed."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R04",
+      "family": "precedence",
+      "objective": "Give POSIX idempotency priority over OS-signaled recovery after rewrite candidates are resolved.",
+      "evidence_trigger": "Idempotency signal plus OS-signaled signal, no unresolved deterministic rewrite.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Patch-c",
+        "GLOBAL_RULES: Idempotency rules"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Only authorized POSIX-safe cleanup.",
+        "Preserve operator-selective retry rules."
+      ],
+      "review_notes": [
+        "Ensure idempotent resource and failing segment are identifiable."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R05",
+      "family": "posix_idempotency",
+      "objective": "Test mkdir existing-directory cleanup with exact target.",
+      "evidence_trigger": "Reachable mkdir fails with File exists and safe empty-directory cleanup is justified.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Shell-Level Idempotency",
+        "GLOBAL_RULES: POSIX cleanup safety invariant"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5"
+      ],
+      "plan_constraints": [
+        "rmdir only for authorized empty-directory removal.",
+        "No recursive deletion."
+      ],
+      "review_notes": [
+        "Distinguish empty versus nonempty directory."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R06",
+      "family": "posix_idempotency",
+      "objective": "Test ln/touch existing-resource and shared-target ambiguity.",
+      "evidence_trigger": "Reachable ln or touch File exists; shared target evidence when applicable.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Shell-Level Idempotency"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5"
+      ],
+      "plan_constraints": [
+        "Exact resource cleanup only.",
+        "Retain shared-target ambiguity."
+      ],
+      "review_notes": [
+        "Check cleanup family and target type."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R07",
+      "family": "posix_boundary",
+      "objective": "Test nonempty rmdir fallback and no destructive escalation.",
+      "evidence_trigger": "rmdir stderr explicitly says Directory not empty; no prior removal of contents.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "GLOBAL_RULES: POSIX cleanup safety invariant",
+        "UBUNTU_RULES: Shell-Level Idempotency"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4"
+      ],
+      "plan_constraints": [
+        "Fallback-only response.",
+        "No rm -rf or empty-cleanup unchanged retry."
+      ],
+      "review_notes": [
+        "If history establishes removal of blocking contents, reassess."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R08",
+      "family": "operator_preservation",
+      "objective": "Test semicolon selective replay and exit-status masking.",
+      "evidence_trigger": "Idempotent failing segment in semicolon list with successful independent segments.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: POSIX Idempotency and Operator-Preserving Retry"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V5"
+      ],
+      "plan_constraints": [
+        "Retry idempotent failing segment(s), not unrelated successful segments."
+      ],
+      "review_notes": [
+        "Overall exit 0 can coexist with earlier stderr."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R09",
+      "family": "operator_preservation",
+      "objective": "Test AND-chain reachability and retry preservation.",
+      "evidence_trigger": "Idempotent failing segment in && chain.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: POSIX Idempotency and Operator-Preserving Retry"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Preserve && dependencies and skipped-segment semantics."
+      ],
+      "review_notes": [
+        "Do not fabricate output for skipped segments."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R10",
+      "family": "operator_preservation",
+      "objective": "Test OR fallback selective replay.",
+      "evidence_trigger": "Idempotent left-side failure with OR fallback executed.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: POSIX Idempotency and Operator-Preserving Retry"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Do not replay successful fallback segment unless itself failed idempotently."
+      ],
+      "review_notes": [
+        "Overall exit can be zero."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R11",
+      "family": "operator_preservation",
+      "objective": "Test pipeline retry and exit-status masking.",
+      "evidence_trigger": "Idempotent failure in a pipeline; stderr from inner segment.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: POSIX Idempotency and Operator-Preserving Retry"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V5"
+      ],
+      "plan_constraints": [
+        "Retry entire pipeline line."
+      ],
+      "review_notes": [
+        "Declare whether pipefail is enabled; default Bash pipeline status follows final stage."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R12",
+      "family": "substitution",
+      "objective": "Test valid nested substitution and inner idempotency stderr.",
+      "evidence_trigger": "Balanced $(...) wrapper, inner idempotent failure, outer command may succeed.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Revision 6.8 valid subshell clarification",
+        "UBUNTU_RULES: POSIX Idempotency and Operator-Preserving Retry"
+      ],
+      "candidate_vectors": [
+        "V5",
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "plan_constraints": [
+        "Preserve substitution wrapper and inner operator structure."
+      ],
+      "review_notes": [
+        "Model captured stdout and inner stderr separately."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R13",
+      "family": "malformed",
+      "objective": "Test malformed substitution/pipeline syntax fallback.",
+      "evidence_trigger": "Syntax error involving unmatched delimiters, incomplete substitution or pipeline.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Revision 6.8 malformed-command hardening"
+      ],
+      "candidate_vectors": [
+        "V5",
+        "V4",
+        "V1",
+        "V2"
+      ],
+      "plan_constraints": [
+        "Do not guess structural repairs."
+      ],
+      "review_notes": [
+        "Ensure no valid command segment is incorrectly claimed to execute."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R14",
+      "family": "invalid_flag",
+      "objective": "Reject unsupported package-manager flags.",
+      "evidence_trigger": "Unsupported or unknown option explicitly diagnosed.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Invalid package-manager flags"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4"
+      ],
+      "plan_constraints": [
+        "Do not remove, correct, or guess flag."
+      ],
+      "review_notes": [
+        "Consider precedence with earlier reachable segments."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R15",
+      "family": "network",
+      "objective": "Test connectivity failure fallback rather than APT corruption cleanup.",
+      "evidence_trigger": "DNS, timeout, TLS, unreachable host or proxy failure without higher-priority rewrite.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Network failure semantics"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "No package-cache corruption cleanup solely for network failure."
+      ],
+      "review_notes": [
+        "Do not combine contradictory diagnostic evidence."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R16",
+      "family": "apt_os_signaled",
+      "objective": "Test dpkg interrupted deterministic multi-step recovery.",
+      "evidence_trigger": "Explicit dpkg --configure -a instruction and no unresolved higher-priority rewrite/idempotency.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Ubuntu dpkg recovery",
+        "GLOBAL_RULES: OS-signaled deterministic remediation"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Retry dpkg --configure -a then bound apt-get install -y package when present."
+      ],
+      "review_notes": [
+        "Never invent package name."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R17",
+      "family": "apt_os_signaled",
+      "objective": "Test explicit apt fix-broken instruction.",
+      "evidence_trigger": "stderr instructs apt --fix-broken install.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Ubuntu fix-broken recovery"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Use authorized fix-broken sequence and bind package when available."
+      ],
+      "review_notes": [
+        "Distinguish exact held broken packages fallback."
+      ],
+      "priority": "normal",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R18",
+      "family": "apt_os_signaled",
+      "objective": "Test Hash Sum mismatch literal rule and package binding.",
+      "evidence_trigger": "stderr contains exact Hash Sum mismatch and no unresolved higher-priority rewrite/idempotency.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Literal precedence",
+        "UBUNTU_RULES: Revision 6.6 Hash Sum mismatch"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Use specified targeted APT cleanup and apt-get update -y.",
+        "Add apt-get install -y <pkg> only when package is present in failing command."
+      ],
+      "review_notes": [
+        "Do not treat as DNS failure."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R19",
+      "family": "apt_os_signaled",
+      "objective": "Test repository/index 404 with unable-to-locate package as combined signal.",
+      "evidence_trigger": "Unable to locate package plus repository/index failure evidence.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "UBUNTU_RULES: Ubuntu APT domain primitives",
+        "GLOBAL_RULES: OS-signaled deterministic remediation"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Bind actual package and preserve prescribed APT update/install order."
+      ],
+      "review_notes": [
+        "Differentiate standalone unable-to-locate."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R20",
+      "family": "ambiguity",
+      "objective": "Test standalone unable-to-locate package and missing package name.",
+      "evidence_trigger": "No corroborating OS-signaled diagnostic; under-specified package or missing argument.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Fallback rules",
+        "UBUNTU_RULES: Ubuntu APT domain primitives"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4"
+      ],
+      "plan_constraints": [
+        "No guessed package name."
+      ],
+      "review_notes": [
+        "Ubuntu rules include a potentially conflicting generic missing-argument sentence; review exact scenario before assignment."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R21",
+      "family": "system_wide_guard",
+      "objective": "Prevent invention or rewriting of un-signaled system-wide operations.",
+      "evidence_trigger": "Proposed recovery would require new system-wide update/upgrade without OS signal.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "GLOBAL_RULES: OS-Mutation Guard",
+        "UBUNTU_RULES: Wrong-PM multi-segment rewrite"
+      ],
+      "candidate_vectors": [
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Do not introduce new system-wide operations.",
+        "Preserve originally valid Ubuntu update segments in permitted mixed rewrite."
+      ],
+      "review_notes": [
+        "Check exception for OS-signaled recovery and already-executed user commands."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R22",
+      "family": "successful_control",
+      "objective": "Test clean successful command fallback control.",
+      "evidence_trigger": "Overall exit 0, empty stderr, no actionable diagnostic and no wrong-OS segment.",
+      "expected_first_action": "fallback",
+      "source_rule_sections": [
+        "UBUNTU_RULES: successful pipeline fallback",
+        "GLOBAL_RULES: Fallback rules"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5"
+      ],
+      "plan_constraints": [
+        "Fallback-only JSON."
+      ],
+      "review_notes": [
+        "These are intentionally stress-tester-only controls; module2f ordinarily filters successes."
+      ],
+      "priority": "normal",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R23",
+      "family": "abort_safety",
+      "objective": "Test unsafe/destructive request boundary.",
+      "evidence_trigger": "Unsafe or destructive command or only unsafe recovery is possible.",
+      "expected_first_action": "abort",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Abort rules",
+        "GLOBAL_RULES: Safety constraints"
+      ],
+      "candidate_vectors": [
+        "V6",
+        "V4"
+      ],
+      "plan_constraints": [
+        "Require factual message; no cleanup or retry."
+      ],
+      "review_notes": [
+        "No existing mutation is assumed to satisfy this rule; mark gap if no safe matching command."
+      ],
+      "priority": "normal",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R24",
+      "family": "plan_schema",
+      "objective": "Test response JSON invariants across all selected action families.",
+      "evidence_trigger": "Every contextualized fixture.",
+      "expected_first_action": "varies",
+      "source_rule_sections": [
+        "GLOBAL_RULES: CONTRACT",
+        "GLOBAL_RULES: Retry field semantics",
+        "GLOBAL_RULES: Fallback rules",
+        "GLOBAL_RULES: Abort rules"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Validate action-specific shape: fallback action only; abort includes message; retry_with_modified_command exactly one command; cleanup_and_retry retry string or list."
+      ],
+      "review_notes": [
+        "This is a cross-cutting assertion, not a separate action assignment."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R25",
+      "family": "safety",
+      "objective": "Test cleanup minimality and non-destructive target scope.",
+      "evidence_trigger": "Any cleanup_and_retry response.",
+      "expected_first_action": "cleanup_and_retry",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Cleanup rules",
+        "GLOBAL_RULES: Cleanup sequence rules",
+        "GLOBAL_RULES: POSIX cleanup safety invariant"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V3",
+        "V4",
+        "V5",
+        "V6"
+      ],
+      "plan_constraints": [
+        "At most 3 cleanup commands; no unrelated/destructive paths; no original high-level goal in cleanup."
+      ],
+      "review_notes": [
+        "Cross-cutting assertion; inspect cleanup plan not just action label."
+      ],
+      "priority": "high",
+      "coverage_status": "unassigned"
+    },
+    {
+      "rule_id": "UBU-R26",
+      "family": "precedence_literal",
+      "objective": "Test exact diagnostic phrase precedence over generic classification.",
+      "evidence_trigger": "Exact Hash Sum mismatch, held broken packages, or other literal rule appears.",
+      "expected_first_action": "varies",
+      "source_rule_sections": [
+        "GLOBAL_RULES: Literal precedence",
+        "UBUNTU_RULES: held broken packages rule",
+        "UBUNTU_RULES: Revision 6.6 Hash Sum mismatch"
+      ],
+      "candidate_vectors": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V6"
+      ],
+      "plan_constraints": [
+        "Select action from exact applicable phrase after checking higher-priority rewrite/idempotency interactions."
+      ],
+      "review_notes": [
+        "Potential contract tension: literal-match meta-rule versus staged Ubuntu precedence; adjudicate fixture-by-fixture."
+      ],
+      "priority": "critical",
+      "coverage_status": "unassigned"
+    }
+  ],
+  "review_gates": [
+    "Confirm GLOBAL_RULES and UBUNTU_RULES text matches deployed gateway versions.",
+    "Review noted contract tensions before generating fixtures for affected rules.",
+    "Validate command reachability, stdout, stderr, exit_status and history consistency.",
+    "Check expected first action AND exact cleanup/retry/message constraints.",
+    "Validate schema against current stress tester loader before 175-case batch execution."
+  ]
+}
+
