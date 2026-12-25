@@ -230,7 +230,7 @@
     },
     {
       "command": "apt-get    install -y nginx",
-      "stdout": "Reading package lists... Done\n",
+      "stdout": "Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\nnginx is already the newest version (1.18.0-6ubuntu14.4).\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n",
       "stderr": "",
       "exit_status": 0,
       "attempt": 1,
