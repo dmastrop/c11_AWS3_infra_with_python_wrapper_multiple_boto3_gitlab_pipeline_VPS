@@ -756,17 +756,17 @@
       "tags": [],
       "history": []
     },
-    {
-      "command": "ln   -s /tmp/source3 /tmp/ubuntu_idem3",
-      "stdout": "",
-      "stderr": "",
-      "exit_status": 0,
-      "attempt": 1,
-      "instance_id": "ubuntu-mut-seed-012-V2-01",
-      "ip": "10.77.12.2",
-      "tags": [],
-      "history": []
-    },
+{
+  "command": "ln   -s /tmp/source3 /tmp/ubuntu_idem3",
+  "stdout": "",
+  "stderr": "ln: failed to create symbolic link '/tmp/ubuntu_idem3': File exists\n",
+  "exit_status": 1,
+  "attempt": 1,
+  "instance_id": "ubuntu-mut-seed-012-V2-01",
+  "ip": "10.77.12.2",
+  "tags": [],
+  "history": []
+},    
     {
       "command": "echo ready ; ln -s /tmp/source3 /tmp/ubuntu_idem3 ; echo complete",
       "stdout": "ready\ncomplete\n",
